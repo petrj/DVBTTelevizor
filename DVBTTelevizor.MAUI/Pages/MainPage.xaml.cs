@@ -3232,7 +3232,7 @@ namespace DVBTTelevizor.MAUI
                     });
                     break;
                 default:
-                    WeakReferenceMessenger.Default.Send(new ToastMessage($"Unbound key: {key}"));
+                    //WeakReferenceMessenger.Default.Send(new ToastMessage($"Unbound key: {key}"));
                     break;
             }
 

@@ -7,24 +7,28 @@
              BackgroundColor="Black">
 
     <NavigationPage.TitleView>
-        <HorizontalStackLayout
-            Spacing="8"
-            VerticalOptions="Center"
-            HorizontalOptions="Start">
+        <Grid
+        ColumnDefinitions="Auto,*"
+        ColumnSpacing="8"
+        VerticalOptions="Center"
+        HorizontalOptions="Fill">
             <Image
-                Source="{Binding Channel.Icon}"
-                HeightRequest="50"
-                WidthRequest="50"
-                Aspect="AspectFit"
-                VerticalOptions="Center" />
+            Grid.Column="0"
+            Source="{Binding Channel.Icon}"
+            HeightRequest="40"
+            WidthRequest="40"
+            Aspect="AspectFit"
+            VerticalOptions="Center" />
             <Label
-                Text="{Binding Channel.Name}"
-                TextColor="White"
-                FontSize="{Binding FontSizeForCaption}"
-                VerticalTextAlignment="Center"
-                VerticalOptions="Center"
-                Margin="0,0,0,0"/>
-        </HorizontalStackLayout>
+            Grid.Column="1"
+            Text="{Binding Channel.Name}"
+            TextColor="White"
+            FontSize="{Binding FontSizeForCaption}"
+            LineBreakMode="TailTruncation"
+            MaxLines="1"
+            VerticalTextAlignment="Center"
+            VerticalOptions="Center" />
+        </Grid>
     </NavigationPage.TitleView>
 
     <ContentPage.Resources>
