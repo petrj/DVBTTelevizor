@@ -34,10 +34,10 @@
 	</PropertyGroup>
 
 	<PropertyGroup Condition="$(TargetFramework.Contains('android'))">
-		<ApplicationVersion>2026037</ApplicationVersion>
-		<VersionCode>2026037</VersionCode>
-		<VersionName>2026037</VersionName>
-		<ApplicationDisplayVersion>2026037</ApplicationDisplayVersion>
+		<ApplicationVersion>2026038</ApplicationVersion>
+		<VersionCode>2026038</VersionCode>
+		<VersionName>2026038</VersionName>
+		<ApplicationDisplayVersion>2026038</ApplicationDisplayVersion>
 	</PropertyGroup>
 
 	<!-- Versions
