@@ -87,8 +87,8 @@ namespace DVBTTelevizor.MAUI
              EIT = new EITManager(loggingService, publicDirectoryProvider, driver);
              PID = new PIDManager(loggingService, publicDirectoryProvider, driver);
 
-            _listViewSelector = new ListViewSelector(Channels);
-            _listViewSelector.OnChannelChanged += delegate
+            _listViewSelector = new ListViewSelector(new ObservableCollection<IListViewSelector>(Channels.Cast<IListViewSelector>()));
+            _listViewSelector.OnItemChanged += delegate
             {
                 if (_configuration != null && SelectedChannel != null)
                 {
@@ -151,6 +151,7 @@ namespace DVBTTelevizor.MAUI
             {
                 Task.Run(async () =>
                 {
+                    await RefreshOnlineEPGEvents();
                     await RefreshEPG();
                 });
             });
@@ -358,8 +359,8 @@ namespace DVBTTelevizor.MAUI
 
             try
             {
-                EIT.Clear();
-                PID.Clear();
+                EIT.ClearAll();
+                PID.ClearAll();
 
                 _loggingService.Debug($"Cache cleared");
 
@@ -371,6 +372,7 @@ namespace DVBTTelevizor.MAUI
             }
             finally
             {
+                await RefreshOnlineEPGEvents();
                 await RefreshEPG();
             }
         }
@@ -384,7 +386,7 @@ namespace DVBTTelevizor.MAUI
             {
                 if (EIT != null)
                 {
-                    var currEv = EIT.GetEvent(DateTime.Now, channel.Frequency, channel.ProgramMapPID);
+                    var currEv = EIT.GetEvent(DateTime.Now, channel.UniqueIdentifier);
                     if (currEv != null)
                     {
                         channel.SetCurrentEvent(currEv);
@@ -499,7 +501,7 @@ namespace DVBTTelevizor.MAUI
                     }
                 }
 
-                var res = await EIT.Scan(msScanTimeOut);
+                var res = await EIT.Scan(Channels, msScanTimeOut);
 
                 if (!justPlaying)
                 {
@@ -551,6 +553,21 @@ namespace DVBTTelevizor.MAUI
             }
         }
 
+        private async Task RefreshOnlineEPGEvents()
+        {
+            if (_configuration.SledovaniTVEnabled && IPTV != null)
+            {
+                //var epg = await IPTV.GetActualEPG();
+
+                var iptvEvents = await IPTV.GetEPG();   // default = 180 min
+
+                if (iptvEvents != null && iptvEvents.Count > 0)
+                {
+                    await EIT?.AddOnlineEvents(iptvEvents, Channels);
+                }
+            }
+        }
+
         private async Task RefreshEPG()
         {
             _loggingService.Debug($"RefreshEPG");
@@ -558,11 +575,12 @@ namespace DVBTTelevizor.MAUI
             try
             {
                 IsRefreshing = true;
+
                 await _semaphoreSlim.WaitAsync();
 
                 foreach (var channel in Channels)
                 {
-                    var channelEv = EIT.GetEvent(DateTime.Now, channel.Frequency, channel.ProgramMapPID);
+                    var channelEv = EIT.GetEvent(DateTime.Now, channel.UniqueIdentifier);
                     if (channelEv != null)
                     {
                         channel.ClearEPG();
@@ -571,23 +589,6 @@ namespace DVBTTelevizor.MAUI
                     }
                 }
 
-                if (_configuration.SledovaniTVEnabled && IPTV != null)
-                {
-                    var epg = await IPTV.GetActualEPG();
-
-                    foreach (var channel in Channels)
-                    {
-                        if ((channel.ChannelType == ChannelTypeEnum.SledovaniTV) &&
-                            (channel.ChannelId != null) &&
-                            (epg.ContainsKey(channel.ChannelId))
-                            )
-                        {
-                            channel.ClearEPG();
-                            channel.SetCurrentEvent(epg[channel.ChannelId]);
-                            channel.NotifyChanges();
-                        }
-                    }
-                }
             }
             catch (Exception ex)
             {
@@ -820,7 +821,7 @@ namespace DVBTTelevizor.MAUI
                 {
                     //Channels.Clear();
                     Channels = channelsToAdd;
-                    _listViewSelector?.SetChannels(Channels);
+                    _listViewSelector?.SetItems(new ObservableCollection<IListViewSelector>(Channels.Cast<IListViewSelector>()));
 
                     SelectedChannel = channelToSelect;
 
@@ -854,7 +855,7 @@ namespace DVBTTelevizor.MAUI
 
             await MainThread.InvokeOnMainThreadAsync(async () =>
             {
-                _listViewSelector?.SelectFirstChannel();
+                _listViewSelector?.SelectFirstItem();
                 NotifyChannelChange();
             });
         }
@@ -865,7 +866,7 @@ namespace DVBTTelevizor.MAUI
 
             await MainThread.InvokeOnMainThreadAsync(async () =>
             {
-                _listViewSelector?.SelectLastChannel();
+                _listViewSelector?.SelectLastItem();
                 NotifyChannelChange();
             });
         }
@@ -876,27 +877,33 @@ namespace DVBTTelevizor.MAUI
 
             return await MainThread.InvokeOnMainThreadAsync(async () =>
             {
-                var ch  = _listViewSelector?.SelectChannelByNumber(num);
+                var ch  = _listViewSelector?.SelectItemByNumber(num) as Channel;
                 NotifyChannelChange();
                 return ch;
             });
         }
 
-        public void SelectNextChannel()
+        public void SelectNextChannel(bool jump = false)
         {
             _loggingService.Info($"Selecting next channel");
 
-            _listViewSelector?.SelectNextChannel();
+            for (var i = 0; i < (jump ? 10 : 1); i++)
+            {
+                _listViewSelector?.SelectNextItem();
+            }
             NotifyChannelChange();
 
             _loggingService.Info($"... selected");
         }
 
-        public void SelectPreiousChannel()
+        public void SelectPreiousChannel(bool jump = false)
         {
             _loggingService.Info($"Selecting previous channel");
 
-            _listViewSelector?.SelectPreviousChannel();
+            for (var i = 0; i < (jump ? 10 : 1); i++)
+            {
+                _listViewSelector?.SelectPreviousItem();
+            }
             NotifyChannelChange();
         }
 
@@ -1465,7 +1472,11 @@ namespace DVBTTelevizor.MAUI
                 _semaphoreSlim.WaitAsync();
                 try
                 {
-                    return _listViewSelector?.GetSelectedChannel();
+                    if (_listViewSelector?.GetSelectedItem() is Channel channel)
+                    {
+                        return channel;
+                    }
+                    return null;
                 }
                 finally
                 {
@@ -1477,7 +1488,7 @@ namespace DVBTTelevizor.MAUI
                 _semaphoreSlim.WaitAsync();
                 try
                 {
-                    _listViewSelector?.SetSelectedChannel(value);
+                    _listViewSelector?.SetSelectedItem(value);
 
                     NotifyChannelChange();
                 }

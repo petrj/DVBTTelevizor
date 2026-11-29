@@ -5,6 +5,7 @@ using SQLite;
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.IO;
 using System.Linq;
@@ -12,6 +13,7 @@ using System.Runtime.InteropServices.ComTypes;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
+
 
 namespace DVBTTelevizor.DBManager
 {
@@ -34,9 +36,9 @@ namespace DVBTTelevizor.DBManager
             }
         }
 
-        public EPGCurrentEvent GetEvent(DateTime date, long freq, long programMapPID)
+        public EPGCurrentEvent GetEvent(DateTime date, string key)
         {
-            var evs = GetEvents(date, freq, programMapPID, 2);
+            var evs = GetEvents(date, key, 2);
 
             if (evs == null || evs.Count == 0)
                 return null;
@@ -56,10 +58,9 @@ namespace DVBTTelevizor.DBManager
             return res;
         }
 
-
-        public List<EventItem> GetEvents(DateTime date, long freq, long programMapPID, int count)
+        public List<EventItem> GetEvents(DateTime date, string key, int count)
         {
-            var events = GetValues(freq, programMapPID);
+            var events = GetValues(key);
 
             if (events == null || events.Count == 0)
             {
@@ -100,9 +101,8 @@ namespace DVBTTelevizor.DBManager
             return res;
         }
 
-        private void RemoveCurrentEvents(long freq, long programMapPID)
+        private void RemoveCurrentEvents(string key)
         {
-            var key = GetKey(freq, programMapPID);
             if (!_freqValues.ContainsKey(key))
             {
                 return;
@@ -125,7 +125,71 @@ namespace DVBTTelevizor.DBManager
             }
         }
 
-        public async Task<EITScanResult> Scan(int msTimeout = 2000)
+        public async Task AddOnlineEvents(Dictionary<string, List<EventItem>> items, ObservableCollection<Channel>? Channels)
+        {
+            _log.Debug($"[EIT] Adding online events");
+
+            var modifiedKeys = new List<string>();
+
+            foreach (var channelKey in items.Keys)
+            {
+                // find online channel by key
+                var channel = Channels?.FirstOrDefault(c => (c.ChannelType == ChannelTypeEnum.SledovaniTV) && (c.ChannelId == channelKey));
+
+                if (channel == null)
+                {
+                    _log.Debug($"[EIT] Channel not found for key {channelKey}");
+                    continue;
+                }
+
+                foreach (var ev in items[channelKey])
+                {
+                    if (AddEvent(channel.UniqueIdentifier, ev))
+                    {
+                        modifiedKeys.Add(channel.UniqueIdentifier);
+                    }
+                }
+            }
+
+            foreach (var key in modifiedKeys.Distinct())
+            {
+                await SaveKeyToDB(key);
+            }
+        }
+
+        public async Task SaveKeyToDB(string key, bool deleteOutdated = true)
+        {
+            if (!_freqValues.ContainsKey(key))
+            {
+                return;
+            }
+
+            var itemsToClear = new List<EventItem>();
+
+            // dete outdated events
+
+            if (deleteOutdated)
+            {
+                foreach (var itm in _freqValues[key])
+                {
+                    if (itm.FinishTime < DateTime.Now)
+                    {
+                        itemsToClear.Add(itm);
+                    }
+                }
+            }
+
+            while (itemsToClear.Count > 0)
+            {
+                _freqValues[key].Remove(itemsToClear[0]);
+                itemsToClear.RemoveAt(0);
+            }
+
+            SaveItemsToDB(key, _freqValues[key]);
+
+        }
+
+        public async Task<EITScanResult> Scan(ObservableCollection<Channel>? channels, int msTimeout = 2000)
         {
             if (_driver == null)
             {
@@ -165,15 +229,23 @@ namespace DVBTTelevizor.DBManager
                     // adding current events with negative ID
                     foreach (var ev in scanRes.CurrentEvents)
                     {
+                        // find online channel by key
+                        var channel = channels?.FirstOrDefault(c => (c.Frequency == _driver.LastTunedFreq) && (c.ProgramMapPID == ev.Key));
+
+                        if (channel == null)
+                        {
+                            _log.Debug($"[EIT] Channel not found for freq {_driver.LastTunedFreq} and programMapPID {ev.Key}");
+                            continue;
+                        }
+
                         var evCloned = ev.Value.Clone();
                         evCloned.EventId = -evCloned.EventId;
 
-                        if (AddEvent(_driver.LastTunedFreq, ev.Key, evCloned))
+                        if (AddEvent(channel.UniqueIdentifier, evCloned))
                         {
-                            var key = GetKey(_driver.LastTunedFreq, ev.Key);
-                            if (!modifiedMapPIDs.ContainsKey(key))
+                            if (!modifiedMapPIDs.ContainsKey(channel.UniqueIdentifier))
                             {
-                                modifiedMapPIDs.Add(key, null);
+                                modifiedMapPIDs.Add(channel.UniqueIdentifier, null);
                             }
                         }
                     }
@@ -184,14 +256,22 @@ namespace DVBTTelevizor.DBManager
                     // adding scheduled events
                     foreach (var sev in scanRes.ScheduledEvents)
                     {
+                        // find online channel by key
+                        var channel = channels?.FirstOrDefault(c => (c.Frequency == _driver.LastTunedFreq) && (c.ProgramMapPID == sev.Key));
+
+                        if (channel == null)
+                        {
+                            _log.Debug($"[EIT] Channel not found for freq {_driver.LastTunedFreq} and programMapPID {sev.Key}");
+                            continue;
+                        }
+
                         foreach (var ev in sev.Value)
                         {
-                            if (AddEvent(_driver.LastTunedFreq, sev.Key, ev))
+                            if (AddEvent(channel.UniqueIdentifier, ev))
                             {
-                                var key = GetKey(_driver.LastTunedFreq, sev.Key);
-                                if (!modifiedMapPIDs.ContainsKey(key))
+                                if (!modifiedMapPIDs.ContainsKey(channel.UniqueIdentifier))
                                 {
-                                    modifiedMapPIDs.Add(key, null);
+                                    modifiedMapPIDs.Add(channel.UniqueIdentifier, null);
                                 }
                             }
                         }
@@ -200,24 +280,7 @@ namespace DVBTTelevizor.DBManager
 
                 foreach (var kvp in modifiedMapPIDs)
                 {
-                    var itemsToClear = new List<EventItem>();
-
-                    // clearing outdated?
-                    foreach (var itm in _freqValues[kvp.Key])
-                    {
-                        if (itm.FinishTime < DateTime.Now)
-                        {
-                            itemsToClear.Add(itm);
-                        }
-                    }
-
-                    while (itemsToClear.Count > 0)
-                    {
-                        _freqValues[kvp.Key].Remove(itemsToClear[0]);
-                        itemsToClear.RemoveAt(0);
-                    }
-
-                    AddItemsToDB(kvp.Key, _freqValues[kvp.Key]);
+                    await SaveKeyToDB(kvp.Key);
                 }
 
                 return new EITScanResult()
@@ -240,14 +303,14 @@ namespace DVBTTelevizor.DBManager
             }
         }
 
-        private bool AddEvent(long freq, long programMapPID, EventItem eventItem)
+        private bool AddEvent(string key, EventItem eventItem)
         {
             if (eventItem.FinishTime<DateTime.Now)
             {
                 return false;
             }
 
-            var cachedItems = GetValues(freq, programMapPID);
+            var cachedItems = GetValues(key);
 
             if (cachedItems != null)
             {
@@ -260,7 +323,6 @@ namespace DVBTTelevizor.DBManager
                 }
             }
 
-            var key = GetKey(freq, programMapPID);
             if (!_freqValues.ContainsKey(key))
             {
                 _freqValues.TryAdd(key, new List<EventItem>());
@@ -269,7 +331,7 @@ namespace DVBTTelevizor.DBManager
             // negative event IDs are for current events, so we can have duplicates with different IDs
             if (eventItem.EventId < 0)
             {
-               RemoveCurrentEvents(freq, programMapPID);
+               RemoveCurrentEvents(key);
             }
 
             _freqValues[key].Add(eventItem);

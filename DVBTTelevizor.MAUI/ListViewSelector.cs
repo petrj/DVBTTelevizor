@@ -1,4 +1,5 @@
-﻿using System;
+﻿using DVBTTelevizor.TV;
+using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
@@ -10,23 +11,23 @@ namespace DVBTTelevizor.MAUI
 {
     internal class ListViewSelector
     {
-        private ObservableCollection<Channel> _channels;
+        private ObservableCollection<IListViewSelector> _items;
 
-        public ListViewSelector(ObservableCollection<Channel> channels)
+        public ListViewSelector(ObservableCollection<IListViewSelector> items)
         {
-            SetChannels(channels);
+            SetItems(items);
         }
 
-        public void SetChannels(ObservableCollection<Channel> channels)
+        public void SetItems(ObservableCollection<IListViewSelector> items)
         {
-            _channels = channels;
+            _items = items;
         }
 
-        public Action OnChannelChanged { get; set; }
+        public Action OnItemChanged { get; set; }
 
-        public Channel? GetSelectedChannel()
+        public IListViewSelector? GetSelectedItem()
         {
-            foreach (var ch in _channels)
+            foreach (var ch in _items)
             {
                 if (ch.Selected)
                     return ch;
@@ -37,38 +38,34 @@ namespace DVBTTelevizor.MAUI
 
         public void DeselectAll()
         {
-            SetSelectedChannel(null);
+            SetSelectedItem(null);
         }
 
-        public void SetSelectedChannel(Channel? channel)
+        public void SetSelectedItem(IListViewSelector? item)
         {
             bool fireOnChanged = false;
 
-            foreach (var ch in _channels)
+            foreach (var ch in _items)
             {
                 var fireNotifyChannelChange = false;
 
-                if (channel != null && ch.UniqueIdentifier == channel.UniqueIdentifier)
+                if (item != null && ch.UniqueIdentifier == item.UniqueIdentifier)
                 {
-                    if (!ch.Selected && OnChannelChanged != null)
+                    if (!ch.Selected || !ch.Focused)
                     {
-                        fireOnChanged = true;
-                        fireNotifyChannelChange = true;
                         ch.Selected = true;
                         ch.Focused = true;
+                        fireOnChanged = true;
+                        fireNotifyChannelChange = true;
                     }
                 } else
                 {
-                    if (ch.Selected)
+                    if (ch.Selected || ch.Focused)
                     {
                         ch.Selected = false;
-                        fireNotifyChannelChange = true;
-                    }
-
-                    if (ch.Focused)
-                    {
                         ch.Focused = false;
                         fireNotifyChannelChange = true;
+                        fireOnChanged = true;
                     }
                 }
 
@@ -80,42 +77,42 @@ namespace DVBTTelevizor.MAUI
 
             if (fireOnChanged)
             {
-                if (OnChannelChanged != null)
+                if (OnItemChanged != null)
                 {
-                    OnChannelChanged();
+                    OnItemChanged();
                 }
             }
         }
 
-        public Channel? SelectFirstChannel()
+        public IListViewSelector? SelectFirstItem()
         {
-            foreach (var ch in _channels)
+            foreach (var ch in _items)
             {
-                SetSelectedChannel(ch);
+                SetSelectedItem(ch);
                 return ch;
             }
 
             return null;
         }
 
-        public Channel? SelectLastChannel()
+        public IListViewSelector? SelectLastItem()
         {
-            foreach (var ch in _channels.Reverse())
+            foreach (var ch in _items.Reverse())
             {
-                SetSelectedChannel(ch);
+                SetSelectedItem(ch);
                 return ch;
             }
 
             return null;
         }
 
-        public Channel? SelectChannelByNumber(string num)
+        public IListViewSelector? SelectItemByNumber(string num)
         {
-            foreach (var ch in _channels)
+            foreach (var ch in _items)
             {
                 if (ch.Number == num)
                 {
-                    SetSelectedChannel(ch);
+                    SetSelectedItem(ch);
                     return ch;
                 }
             }
@@ -123,12 +120,10 @@ namespace DVBTTelevizor.MAUI
             return null;
         }
 
-
-
-        public Channel? SelectPreviousChannel()
+        public IListViewSelector? SelectPreviousItem()
         {
             var selFound = false;
-            foreach (var ch in _channels.Reverse())
+            foreach (var ch in _items.Reverse())
             {
                 if (!selFound)
                 {
@@ -139,18 +134,18 @@ namespace DVBTTelevizor.MAUI
                 }
                 else
                 {
-                    SetSelectedChannel(ch);
+                    SetSelectedItem(ch);
                     return ch;
                 }
             }
 
-            return SelectLastChannel();
+            return SelectLastItem();
         }
 
-        public Channel? SelectNextChannel()
+        public IListViewSelector? SelectNextItem()
         {
             var selFound = false;
-            foreach (var ch in _channels)
+            foreach (var ch in _items)
             {
                 if (!selFound)
                 {
@@ -160,12 +155,12 @@ namespace DVBTTelevizor.MAUI
                     }
                 } else
                 {
-                    SetSelectedChannel(ch);
+                    SetSelectedItem(ch);
                     return ch;
                 }
             }
 
-            return SelectFirstChannel();
+            return SelectFirstItem();
         }
     }
 }

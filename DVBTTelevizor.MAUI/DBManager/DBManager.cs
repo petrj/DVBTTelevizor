@@ -57,13 +57,7 @@ namespace DVBTTelevizor.DBManager
             _driver = driver;
         }
 
-        public virtual void AddItemsToDB(long freq, long programMapPID, List<T> items)
-        {
-            var freqKey = GetKey(freq, programMapPID);
-            AddItemsToDB(freqKey, items);
-        }
-
-        public virtual void AddItemsToDB(string key, List<T> items)
+        public virtual void SaveItemsToDB(string key, List<T> items)
         {
             var dict = new Dictionary<string, List<T>>();
             dict.Add(key, items);
@@ -114,12 +108,7 @@ namespace DVBTTelevizor.DBManager
             _cts?.Dispose();
         }
 
-        protected static string GetKey(long freq, long programMapPID)
-        {
-            return $"{freq}.{programMapPID}";
-        }
-
-        public virtual void Clear()
+        public virtual void ClearAll()
         {
             _log.Debug($"[IDBManager] Clear");
 
@@ -136,16 +125,6 @@ namespace DVBTTelevizor.DBManager
             }
         }
 
-        public virtual string GetDBFullPath(long freq, long programMapPID)
-        {
-            var folder = Path.Combine(_publicDirectory, Key);
-            if (!Directory.Exists(folder))
-            {
-                Directory.CreateDirectory(folder);
-            }
-            return Path.Combine(folder, $"{GetKey(freq,programMapPID)}.sqllite");
-        }
-
         public virtual string GetDBFullPath(string freqKey)
         {
             var folder = Path.Combine(_publicDirectory, Key);
@@ -156,35 +135,31 @@ namespace DVBTTelevizor.DBManager
             return Path.Combine(folder, $"{freqKey}.sqllite");
         }
 
-        public virtual List<T> GetValues(long freq, long programMapPID)
+        public virtual List<T> GetValues(string key)
         {
             try
             {
                 var res = new List<T>();
 
-                var freqKey = GetKey(freq, programMapPID);
-
-                if (_freqValues.ContainsKey(freqKey) &&
-                    _freqValues[freqKey] != null &&
-                    _freqValues[freqKey].Count > 0)
+                if (_freqValues.ContainsKey(key) &&
+                    _freqValues[key] != null &&
+                    _freqValues[key].Count > 0)
                 {
                     // in cache
 
-                    return _freqValues[freqKey];
+                    return _freqValues[key];
                 }
 
-                if (!_freqValues.ContainsKey(freqKey))
+                if (!_freqValues.ContainsKey(key))
                 {
-                    _freqValues.TryAdd(freqKey, res);
+                    _freqValues.TryAdd(key, res);
                 }
 
-                var dbPath = GetDBFullPath(freq, programMapPID);
+                var dbPath = GetDBFullPath(key);
                 if (!File.Exists(dbPath))
                 {
                     return null;
                 }
-
-                // adding to cache
 
                 var db = new SQLiteConnection(dbPath);
 
