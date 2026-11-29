@@ -1,22 +1,35 @@
-﻿using LoggerService;
+using LoggerService;
 using Microsoft.Data.Sqlite;
 using MPEGTS;
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.Globalization;
 using System.Text;
+using System.Threading;
 
 namespace DVBTTelevizor.MAUI
 {
-    public class DBStorage
+    public class DBStorage : IDisposable
     {
         protected string _publicDirectory;
         protected ILoggingService _log;
 
-        public DBStorage(IPublicDirectoryProvider publicDirectoryProvider, ILoggingService log)
+        private readonly ConcurrentQueue<(string Key, EventItem Item)> _insertQueue = new();
+        private readonly object _flushLock = new();
+        private readonly object _timerLock = new();
+        private readonly Timer _flushTimer;
+        private readonly TimeSpan _flushInterval;
+        private int _flushScheduled;
+        private bool _disposed;
+
+        public DBStorage(IPublicDirectoryProvider publicDirectoryProvider, ILoggingService log, TimeSpan? flushInterval = null)
         {
             _publicDirectory = publicDirectoryProvider.GetPublicDirectoryPath();
             _log = log;
+            _flushInterval = flushInterval ?? TimeSpan.FromSeconds(1);
+            _flushTimer = new Timer(OnFlushTimer, null, Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
         }
 
         private string GetDBFullPath()
@@ -100,6 +113,9 @@ namespace DVBTTelevizor.MAUI
             }
         }
 
+        /// <summary>
+        /// Enqueues an event item to be inserted in bulk after the configured flush interval.
+        /// </summary>
         public void InsertEvent(string key, EventItem item)
         {
             try
@@ -107,53 +123,13 @@ namespace DVBTTelevizor.MAUI
                 ArgumentException.ThrowIfNullOrWhiteSpace(key);
                 ArgumentNullException.ThrowIfNull(item);
 
-                string startTimeStr = item.StartTime.ToString("o");
-                string finishTimeStr = item.FinishTime.ToString("o");
-                object dbText = (object?)item.Text ?? DBNull.Value;
-
-                using var connection = OpenConnection();
-
-                // 1. Check if a matching row already exists for this key
-                using (var checkCmd = connection?.CreateCommand())
+                if (_disposed)
                 {
-                    checkCmd?.CommandText = """
-                    SELECT 1
-                    FROM EventItems
-                    WHERE key = $key
-                      AND startTime = $startTime
-                      AND finishTime = $finishTime
-                      AND eventName = $eventName
-                      AND (text = $text OR (text IS NULL AND $text IS NULL))
-                    LIMIT 1;
-                    """;
-
-                    checkCmd?.Parameters.AddWithValue("$key", key);
-                    checkCmd?.Parameters.AddWithValue("$startTime", startTimeStr);
-                    checkCmd?.Parameters.AddWithValue("$finishTime", finishTimeStr);
-                    checkCmd?.Parameters.AddWithValue("$eventName", item.EventName);
-                    checkCmd?.Parameters.AddWithValue("$text", dbText);
-
-                    using var reader = checkCmd?.ExecuteReader();
-                    if (reader.Read())
-                    {
-                        return; // Duplicate found; skip insert
-                    }
+                    return;
                 }
 
-                // 2. Insert new row
-                using var insertCmd = connection?.CreateCommand();
-                insertCmd?.CommandText = """
-                    INSERT INTO EventItems (key, startTime, finishTime, eventName, text)
-                    VALUES ($key, $startTime, $finishTime, $eventName, $text);
-                    """;
-
-                insertCmd?.Parameters.AddWithValue("$key", key);
-                insertCmd?.Parameters.AddWithValue("$startTime", startTimeStr);
-                insertCmd?.Parameters.AddWithValue("$finishTime", finishTimeStr);
-                insertCmd?.Parameters.AddWithValue("$eventName", item.EventName);
-                insertCmd?.Parameters.AddWithValue("$text", dbText);
-
-                insertCmd?.ExecuteNonQuery();
+                _insertQueue.Enqueue((key, item));
+                ScheduleFlush();
             }
             catch (Exception ex)
             {
@@ -161,5 +137,355 @@ namespace DVBTTelevizor.MAUI
             }
         }
 
+        /// <summary>
+        /// Immediately flushes all queued event items to the database in a single transaction.
+        /// </summary>
+        public void Flush()
+        {
+            if (_insertQueue.IsEmpty)
+            {
+                return;
+            }
+
+            lock (_flushLock)
+            {
+                try
+                {
+                    var batch = new List<(string Key, EventItem Item)>();
+                    while (_insertQueue.TryDequeue(out var entry))
+                    {
+                        batch.Add(entry);
+                    }
+
+                    if (batch.Count == 0)
+                    {
+                        return;
+                    }
+
+                    InsertBatch(batch);
+                }
+                catch (Exception ex)
+                {
+                    _log.Error(ex);
+                }
+            }
+        }
+
+        /// <summary>
+        /// Returns up to <paramref name="count"/> events for <paramref name="key"/> active at or after <paramref name="from"/>, sorted by start time.
+        /// </summary>
+        public List<EventItem> GetEvents(string key, DateTime from, int count)
+        {
+            var result = new List<EventItem>();
+
+            try
+            {
+                ArgumentException.ThrowIfNullOrWhiteSpace(key);
+
+                if (count <= 0)
+                {
+                    return result;
+                }
+
+                Flush();
+
+                using var connection = OpenConnection();
+                if (connection == null)
+                {
+                    return result;
+                }
+
+                var minSqlTime = from > DateTime.MinValue.AddDays(1)
+                    ? from.AddDays(-1)
+                    : DateTime.MinValue;
+
+                using var cmd = connection.CreateCommand();
+                cmd.CommandText = """
+                    SELECT startTime, finishTime, eventName, text
+                    FROM EventItems
+                    WHERE key = $key
+                      AND finishTime >= $fromMin
+                    ORDER BY startTime ASC;
+                    """;
+
+                cmd.Parameters.AddWithValue("$key", key);
+                cmd.Parameters.AddWithValue("$fromMin", minSqlTime.ToString("yyyy-MM-ddTHH:mm:ss", CultureInfo.InvariantCulture));
+
+                using var reader = cmd.ExecuteReader();
+                while (reader.Read())
+                {
+                    var startTimeRaw = reader.GetString(0);
+                    var finishTimeRaw = reader.GetString(1);
+
+                    if (!DateTime.TryParse(startTimeRaw, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var startTime) ||
+                        !DateTime.TryParse(finishTimeRaw, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var finishTime))
+                    {
+                        continue;
+                    }
+
+                    if (finishTime < from)
+                    {
+                        continue;
+                    }
+
+                    result.Add(new EventItem
+                    {
+                        StartTime = startTime,
+                        FinishTime = finishTime,
+                        EventName = reader.GetString(2),
+                        Text = reader.IsDBNull(3) ? null : reader.GetString(3)
+                    });
+                }
+
+                result.Sort((a, b) =>
+                {
+                    var cmp = a.StartTime.CompareTo(b.StartTime);
+                    return cmp != 0 ? cmp : a.FinishTime.CompareTo(b.FinishTime);
+                });
+
+                if (result.Count > count)
+                {
+                    result.RemoveRange(count, result.Count - count);
+                }
+            }
+            catch (Exception ex)
+            {
+                _log.Error(ex);
+            }
+
+            return result;
+        }
+
+        /// <summary>
+        /// Removes outdated events whose finish time is earlier than <paramref name="olderThan"/> (defaults to <see cref="DateTime.Now"/>).
+        /// </summary>
+        public int RemoveOutdatedEvents(DateTime? olderThan = null, string? key = null)
+        {
+            var deletedCount = 0;
+
+            try
+            {
+                if (key != null)
+                {
+                    ArgumentException.ThrowIfNullOrWhiteSpace(key);
+                }
+
+                Flush();
+
+                lock (_flushLock)
+                {
+                    using var connection = OpenConnection();
+                    if (connection == null)
+                    {
+                        return 0;
+                    }
+
+                    var cutoff = olderThan ?? DateTime.Now;
+                    var maxSqlTime = cutoff < DateTime.MaxValue.AddDays(-1)
+                        ? cutoff.AddDays(1)
+                        : DateTime.MaxValue;
+
+                    using var transaction = connection.BeginTransaction();
+
+                    var keysToDelete = new List<(string Key, string StartTime)>();
+
+                    using (var selectCmd = connection.CreateCommand())
+                    {
+                        selectCmd.Transaction = transaction;
+                        selectCmd.CommandText = key == null
+                            ? """
+                              SELECT key, startTime, finishTime
+                              FROM EventItems
+                              WHERE finishTime <= $cutoffMax;
+                              """
+                            : """
+                              SELECT key, startTime, finishTime
+                              FROM EventItems
+                              WHERE key = $key
+                                AND finishTime <= $cutoffMax;
+                              """;
+
+                        if (key != null)
+                        {
+                            selectCmd.Parameters.AddWithValue("$key", key);
+                        }
+
+                        selectCmd.Parameters.AddWithValue("$cutoffMax", maxSqlTime.ToString("yyyy-MM-ddTHH:mm:ss", CultureInfo.InvariantCulture));
+
+                        using var reader = selectCmd.ExecuteReader();
+                        while (reader.Read())
+                        {
+                            var rowKey = reader.GetString(0);
+                            var startTimeRaw = reader.GetString(1);
+                            var finishTimeRaw = reader.GetString(2);
+
+                            if (DateTime.TryParse(finishTimeRaw, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var finishTime) &&
+                                finishTime < cutoff)
+                            {
+                                keysToDelete.Add((rowKey, startTimeRaw));
+                            }
+                        }
+                    }
+
+                    if (keysToDelete.Count > 0)
+                    {
+                        using var deleteCmd = connection.CreateCommand();
+                        deleteCmd.Transaction = transaction;
+                        deleteCmd.CommandText = """
+                            DELETE FROM EventItems
+                            WHERE key = $key
+                              AND startTime = $startTime;
+                            """;
+
+                        var keyParam = deleteCmd.Parameters.Add("$key", SqliteType.Text);
+                        var startParam = deleteCmd.Parameters.Add("$startTime", SqliteType.Text);
+                        deleteCmd.Prepare();
+
+                        foreach (var (rowKey, startTimeRaw) in keysToDelete)
+                        {
+                            keyParam.Value = rowKey;
+                            startParam.Value = startTimeRaw;
+                            deletedCount += deleteCmd.ExecuteNonQuery();
+                        }
+                    }
+
+                    transaction.Commit();
+                    _log.Debug($"[DBStorage] Removed {deletedCount} outdated events");
+                }
+            }
+            catch (Exception ex)
+            {
+                _log.Error(ex);
+            }
+
+            return deletedCount;
+        }
+
+        private void ScheduleFlush()
+        {
+            if (Interlocked.CompareExchange(ref _flushScheduled, 1, 0) == 0)
+            {
+                lock (_timerLock)
+                {
+                    if (!_disposed)
+                    {
+                        _flushTimer.Change(_flushInterval, Timeout.InfiniteTimeSpan);
+                    }
+                }
+            }
+        }
+
+        private void OnFlushTimer(object? state)
+        {
+            Interlocked.Exchange(ref _flushScheduled, 0);
+            Flush();
+        }
+
+        private void InsertBatch(List<(string Key, EventItem Item)> batch)
+        {
+            using var connection = OpenConnection();
+            if (connection == null)
+            {
+                return;
+            }
+
+            _log.Debug($"[DBStorage] Bulk inserting {batch.Count} events");
+
+            using var transaction = connection.BeginTransaction();
+
+            using var checkCmd = connection.CreateCommand();
+            checkCmd.Transaction = transaction;
+            checkCmd.CommandText = """
+                SELECT 1
+                FROM EventItems
+                WHERE key = $key
+                  AND startTime = $startTime
+                  AND finishTime = $finishTime
+                  AND eventName = $eventName
+                  AND (text = $text OR (text IS NULL AND $text IS NULL))
+                LIMIT 1;
+                """;
+
+            var checkKeyParam = checkCmd.Parameters.Add("$key", SqliteType.Text);
+            var checkStartParam = checkCmd.Parameters.Add("$startTime", SqliteType.Text);
+            var checkFinishParam = checkCmd.Parameters.Add("$finishTime", SqliteType.Text);
+            var checkNameParam = checkCmd.Parameters.Add("$eventName", SqliteType.Text);
+            var checkTextParam = checkCmd.Parameters.Add("$text", SqliteType.Text);
+            checkCmd.Prepare();
+
+            using var insertCmd = connection.CreateCommand();
+            insertCmd.Transaction = transaction;
+            insertCmd.CommandText = """
+                INSERT INTO EventItems (key, startTime, finishTime, eventName, text)
+                VALUES ($key, $startTime, $finishTime, $eventName, $text);
+                """;
+
+            var insertKeyParam = insertCmd.Parameters.Add("$key", SqliteType.Text);
+            var insertStartParam = insertCmd.Parameters.Add("$startTime", SqliteType.Text);
+            var insertFinishParam = insertCmd.Parameters.Add("$finishTime", SqliteType.Text);
+            var insertNameParam = insertCmd.Parameters.Add("$eventName", SqliteType.Text);
+            var insertTextParam = insertCmd.Parameters.Add("$text", SqliteType.Text);
+            insertCmd.Prepare();
+
+            foreach (var (key, item) in batch)
+            {
+                try
+                {
+                    string startTimeStr = item.StartTime.ToString("o");
+                    string finishTimeStr = item.FinishTime.ToString("o");
+                    object dbText = (object?)item.Text ?? DBNull.Value;
+
+                    // 1. Check if a matching row already exists for this key
+                    checkKeyParam.Value = key;
+                    checkStartParam.Value = startTimeStr;
+                    checkFinishParam.Value = finishTimeStr;
+                    checkNameParam.Value = item.EventName;
+                    checkTextParam.Value = dbText;
+
+                    bool duplicateFound;
+                    using (var reader = checkCmd.ExecuteReader())
+                    {
+                        duplicateFound = reader.Read();
+                    }
+
+                    if (duplicateFound)
+                    {
+                        continue; // Duplicate found; skip insert
+                    }
+
+                    // 2. Insert new row
+                    insertKeyParam.Value = key;
+                    insertStartParam.Value = startTimeStr;
+                    insertFinishParam.Value = finishTimeStr;
+                    insertNameParam.Value = item.EventName;
+                    insertTextParam.Value = dbText;
+
+                    insertCmd.ExecuteNonQuery();
+                }
+                catch (Exception ex)
+                {
+                    _log.Error(ex);
+                }
+            }
+
+            transaction.Commit();
+        }
+
+        public void Dispose()
+        {
+            lock (_timerLock)
+            {
+                if (_disposed)
+                {
+                    return;
+                }
+
+                _disposed = true;
+                _flushTimer.Change(Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
+                _flushTimer.Dispose();
+            }
+
+            Flush();
+        }
     }
 }
