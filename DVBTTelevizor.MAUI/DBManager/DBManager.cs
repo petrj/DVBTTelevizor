@@ -32,7 +32,7 @@ namespace DVBTTelevizor.DBManager
         public DBManager(ILoggingService loggingService, IPublicDirectoryProvider publicDirectoryProvider, IDriverConnector driver)
         {
             _log = loggingService;
-            SetDriver(_driver);
+            SetDriver(driver);
             _publicDirectory = publicDirectoryProvider.GetPublicDirectoryPath();
 
             _cts = new CancellationTokenSource();

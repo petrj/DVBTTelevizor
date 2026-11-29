@@ -28,6 +28,7 @@ namespace DVBTTelevizor.MAUI
         public Size PlayingChannelAspect { get; set; } = new Size(-1, -1);
 
         public EITManager EIT { get; set; }
+        public DBStorage DB { get; set; }
         public PIDManager PID { get; set; }
 
         public bool IsRecording { get; set; } = false;
@@ -84,8 +85,11 @@ namespace DVBTTelevizor.MAUI
             _driver = driver;
             _imgCache = new ImgCache(loggingService, publicDirectoryProvider);
 
-             EIT = new EITManager(loggingService, publicDirectoryProvider, driver);
-             PID = new PIDManager(loggingService, publicDirectoryProvider, driver);
+            EIT = new EITManager(loggingService, publicDirectoryProvider, driver);
+            PID = new PIDManager(loggingService, publicDirectoryProvider, driver);
+
+            DB = new DBStorage(publicDirectoryProvider, loggingService);
+            DB.Initialize();
 
             _listViewSelector = new ListViewSelector(new ObservableCollection<IListViewSelector>(Channels.Cast<IListViewSelector>()));
             _listViewSelector.OnItemChanged += delegate
@@ -564,6 +568,7 @@ namespace DVBTTelevizor.MAUI
                 if (iptvEvents != null && iptvEvents.Count > 0)
                 {
                     await EIT?.AddOnlineEvents(iptvEvents, Channels);
+                    await DB?.AddOnlineEvents(iptvEvents, Channels);
                 }
             }
         }
