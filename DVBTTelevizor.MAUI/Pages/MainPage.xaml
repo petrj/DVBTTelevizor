@@ -391,7 +391,7 @@
 
         <Label Text="{local:LngXamlExt Input='No channel'}" IsVisible="{Binding TuneChannelsButtonVisible}" AbsoluteLayout.LayoutFlags="All" AbsoluteLayout.LayoutBounds="0.5,0.15,0.75,0.15" Style="{DynamicResource CaptionStyle}" FontSize="{Binding FontSizeForCaption}" />
 
-        <Image x:Name="TuneImage" IsVisible="{Binding TuneChannelsButtonVisible}" AbsoluteLayout.LayoutFlags="All" AbsoluteLayout.LayoutBounds="0.5,0.35,0.3,0.2" Source="tunebig.png">
+        <Image x:Name="WelcomeImage" IsVisible="{Binding TuneChannelsButtonVisible}" AbsoluteLayout.LayoutFlags="All" AbsoluteLayout.LayoutBounds="0.5,0.35,0.3,0.2" Source="bigicon.png">
             <Image.GestureRecognizers>
                 <TapGestureRecognizer Tapped="TuneImageTapped" NumberOfTapsRequired="1" />
             </Image.GestureRecognizers>
@@ -404,11 +404,11 @@
         </Image>
 
 
-        <Button x:Name="QuickTuneButton" IsVisible="{Binding TuneChannelsButtonVisible}" AbsoluteLayout.LayoutFlags="All" AbsoluteLayout.LayoutBounds="0.5,0.55,0.75,0.15" Text="{local:LngXamlExt Input='Tune'}" Style="{DynamicResource ButtonStyle}" BackgroundColor="Gray" Clicked="TuneButton_Clicked" FontSize="{Binding FontSizeForCaption}" />
-        <Button x:Name="FilterButton" IsVisible="{Binding FilterButtonButtonVisible}" AbsoluteLayout.LayoutFlags="All" AbsoluteLayout.LayoutBounds="0.5,0.55,0.75,0.15" Text="{local:LngXamlExt Input='Filter'}" Style="{DynamicResource ButtonStyle}" BackgroundColor="Gray" Clicked="FilterButton_Clicked" FontSize="{Binding FontSizeForCaption}" />
+        <Button x:Name="QuickTuneButton" IsVisible="{Binding TuneChannelsButtonVisible}" AbsoluteLayout.LayoutFlags="All" AbsoluteLayout.LayoutBounds="0.5,0.6,0.75,0.15" Text="{local:LngXamlExt Input='Tune'}" Style="{DynamicResource ButtonStyle}" BackgroundColor="Gray" Clicked="TuneButton_Clicked" FontSize="{Binding FontSizeForCaption}" />
+        <Button x:Name="FilterButton" IsVisible="{Binding FilterButtonButtonVisible}" AbsoluteLayout.LayoutFlags="All" AbsoluteLayout.LayoutBounds="0.5,0.6,0.75,0.15" Text="{local:LngXamlExt Input='Filter'}" Style="{DynamicResource ButtonStyle}" BackgroundColor="Gray" Clicked="FilterButton_Clicked" FontSize="{Binding FontSizeForCaption}" />
 
-        <Button x:Name="DVBTDriverButton" IsVisible="{Binding InstallDVBTDriverButtonVisible}" AbsoluteLayout.LayoutFlags="All" AbsoluteLayout.LayoutBounds="0.5,0.75,0.75,0.15" Text="{local:LngXamlExt Input='Install DVBT driver'}" Style="{DynamicResource ButtonStyle}" BackgroundColor="Gray" Clicked="DVBTDriverButton_Clicked" FontSize="{Binding FontSizeForCaption}" />
-        <Button x:Name="FMDABDriverButton" IsVisible="{Binding InstallFMDABDriverButtonVisible}" AbsoluteLayout.LayoutFlags="All" AbsoluteLayout.LayoutBounds="0.5,0.95,0.75,0.15" Text="{local:LngXamlExt Input='Install FM/DAB driver'}" Style="{DynamicResource ButtonStyle}" BackgroundColor="Gray" Clicked="FMDABDriverButton_Clicked" FontSize="{Binding FontSizeForCaption}" />
+        <Button x:Name="DVBTDriverButton" IsVisible="true" AbsoluteLayout.LayoutFlags="All" AbsoluteLayout.LayoutBounds="0.5,0.775,0.75,0.15" Text="{local:LngXamlExt Input='Install DVBT driver'}" Style="{DynamicResource ButtonStyle}" BackgroundColor="Gray" Clicked="DVBTDriverButton_Clicked" FontSize="{Binding FontSizeForCaption}" />
+        <Button x:Name="FMDABDriverButton" IsVisible="true" AbsoluteLayout.LayoutFlags="All" AbsoluteLayout.LayoutBounds="0.5,0.95,0.75,0.15" Text="{local:LngXamlExt Input='Install FM/DAB driver'}" Style="{DynamicResource ButtonStyle}" BackgroundColor="Gray" Clicked="FMDABDriverButton_Clicked" FontSize="{Binding FontSizeForCaption}" />
 
         <local:Menu x:Name="MainMenu" AbsoluteLayout.LayoutFlags="All" AbsoluteLayout.LayoutBounds="0.5,0.5,0.75,0.75" IsVisible="{Binding MenuVisible}" Tapped="Menu_Tapped"  />
 

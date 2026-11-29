@@ -1118,14 +1118,16 @@ namespace DVBTTelevizor.MAUI
             _focusItems
                 .AddItem(KeyboardFocusableItem.CreateFrom("DVBTTelevizorButton", new List<View>() { DVBTTelevizorButton }))
                 .AddItem(KeyboardFocusableItem.CreateFrom("ChannelsListView", new List<View>() { ChannelsListView }))
+                .AddItem(KeyboardFocusableItem.CreateFrom("QuickTuneButton", new List<View>() { QuickTuneButton }))
+                .AddItem(KeyboardFocusableItem.CreateFrom("FilterButton", new List<View>() { FilterButton }))
                 .AddItem(KeyboardFocusableItem.CreateFrom("DVBTDriverButton", new List<View>() { DVBTDriverButton }))
                 .AddItem(KeyboardFocusableItem.CreateFrom("FMDABDriverButton", new List<View>() { FMDABDriverButton }))
-                .AddItem(KeyboardFocusableItem.CreateFrom("QuickTuneButton", new List<View>() { QuickTuneButton }))
                 .AddItem(KeyboardFocusableItem.CreateFrom("EPGDetailGrid", new List<View>() { EPGDetailGrid }))
                 .AddItem(KeyboardFocusableItem.CreateFrom("DriverStateButton", new List<View>() { DriverStateButton }))
                 .AddItem(KeyboardFocusableItem.CreateFrom("TuneButton", new List<View>() { TuneButton }))
-                .AddItem(KeyboardFocusableItem.CreateFrom("FilterButton", new List<View>() { FilterButton }))
-                .AddItem(KeyboardFocusableItem.CreateFrom("MenuButton", new List<View>() { MenuButton }));
+                .AddItem(KeyboardFocusableItem.CreateFrom("MenuButton", new List<View>() { MenuButton }))
+                ;
+
 
             _focusItems.OnItemFocusedEvent += _focusItems_OnItemFocusedEvent;
         }
@@ -1951,6 +1953,15 @@ namespace DVBTTelevizor.MAUI
                 await MainThread.InvokeOnMainThreadAsync(async () =>
                 {
                     _focusItems.FocusNextItem(true);
+
+                    if (_focusItems.FocusedItem != null && _focusItems.FocusedItem.Name == "ChannelsListView")
+                    {
+                        if (_viewModel.AnyChannelExist.HasValue && !_viewModel.AnyChannelExist.Value)
+                        {
+                            // skip empty channels list
+                            _focusItems.FocusNextItem(true);
+                        }
+                    }
                 });
             } else
             {
@@ -1987,6 +1998,15 @@ namespace DVBTTelevizor.MAUI
                 await MainThread.InvokeOnMainThreadAsync(async () =>
                 {
                     _focusItems.FocusPreviousItem(true);
+
+                    if (_focusItems.FocusedItem != null && _focusItems.FocusedItem.Name == "ChannelsListView")
+                    {
+                        if (_viewModel.AnyChannelExist.HasValue && !_viewModel.AnyChannelExist.Value)
+                        {
+                            // skip empty channels list
+                            _focusItems.FocusPreviousItem(true);
+                        }
+                    }
                 });
             } else
             {
@@ -2027,6 +2047,15 @@ namespace DVBTTelevizor.MAUI
                     else
                     {
                         _focusItems.FocusNextItem(true);
+
+                        if (_focusItems.FocusedItem != null && _focusItems.FocusedItem.Name == "ChannelsListView")
+                        {
+                            if (_viewModel.AnyChannelExist.HasValue && !_viewModel.AnyChannelExist.Value)
+                            {
+                                // skip empty channels list
+                                _focusItems.FocusNextItem(true);
+                            }
+                        }
                     }
                 });
             }
@@ -2075,6 +2104,15 @@ namespace DVBTTelevizor.MAUI
                     else
                     {
                         _focusItems.FocusPreviousItem(true);
+
+                        if (_focusItems.FocusedItem != null && _focusItems.FocusedItem.Name == "ChannelsListView")
+                        {
+                            if (_viewModel.AnyChannelExist.HasValue && !_viewModel.AnyChannelExist.Value)
+                            {
+                                // skip empty channels list
+                                _focusItems.FocusPreviousItem(true);
+                            }
+                        }
                     }
                 });
             } else
