@@ -583,13 +583,14 @@ namespace DVBTTelevizor.MAUI
 
                 await _semaphoreSlim.WaitAsync();
 
+                var ev = DB.GetCurrentAndNextEvents();
+
                 foreach (var channel in Channels)
                 {
-                    var channelEv = EIT.GetEvent(DateTime.Now, channel.UniqueIdentifier);
-                    if (channelEv != null)
+                    if (ev.ContainsKey(channel.UniqueIdentifier))
                     {
                         channel.ClearEPG();
-                        channel.SetCurrentEvent(channelEv);
+                        channel.SetCurrentEvent(ev[channel.UniqueIdentifier]);
                         channel.NotifyChanges();
                     }
                 }

@@ -3702,7 +3702,7 @@ namespace DVBTTelevizor.MAUI
             }
 
             epgPage.Channels = _viewModel.Channels;
-            epgPage.EIT = _viewModel.EIT;
+            epgPage.DB = _viewModel.DB;
             epgPage.IPTV = _viewModel.IPTV;
             epgPage.Channel = _viewModel.SelectedChannel;
 

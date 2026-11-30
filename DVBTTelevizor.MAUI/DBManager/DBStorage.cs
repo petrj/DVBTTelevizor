@@ -214,27 +214,12 @@ namespace DVBTTelevizor.MAUI
                 using var reader = cmd.ExecuteReader();
                 while (reader.Read())
                 {
-                    var startTimeRaw = reader.GetString(0);
-                    var finishTimeRaw = reader.GetString(1);
-
-                    if (!DateTime.TryParse(startTimeRaw, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var startTime) ||
-                        !DateTime.TryParse(finishTimeRaw, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var finishTime))
+                    if (!TryReadEventItem(reader, 0, out var item) || item == null || item.FinishTime < from)
                     {
                         continue;
                     }
 
-                    if (finishTime < from)
-                    {
-                        continue;
-                    }
-
-                    result.Add(new EventItem
-                    {
-                        StartTime = startTime,
-                        FinishTime = finishTime,
-                        EventName = reader.GetString(2),
-                        Text = reader.IsDBNull(3) ? null : reader.GetString(3)
-                    });
+                    result.Add(item);
                 }
 
                 result.Sort((a, b) =>
@@ -254,6 +239,111 @@ namespace DVBTTelevizor.MAUI
             }
 
             return result;
+        }
+
+        /// <summary>
+        /// Returns the current and next event (up to 2 events per channel key) active at or after <paramref name="from"/> (defaults to <see cref="DateTime.Now"/>) in a single query, optionally filtered to a single <paramref name="key"/>.
+        /// </summary>
+        public Dictionary<string, EPGCurrentEvent> GetCurrentAndNextEvents(DateTime? from = null, string? key = null)
+        {
+            var result = new Dictionary<string, EPGCurrentEvent>();
+
+            try
+            {
+                if (key != null)
+                {
+                    ArgumentException.ThrowIfNullOrWhiteSpace(key);
+                }
+
+                Flush();
+
+                using var connection = OpenConnection();
+                if (connection == null)
+                {
+                    return result;
+                }
+
+                var referenceTime = from ?? DateTime.Now;
+                var keyFilter = key != null ? "key = $key AND " : string.Empty;
+
+                using var cmd = connection.CreateCommand();
+                cmd.CommandText = $"""
+                    SELECT key, startTime, finishTime, eventName, text
+                    FROM (
+                        SELECT key, startTime, finishTime, eventName, text,
+                               ROW_NUMBER() OVER (
+                                   PARTITION BY key
+                                   ORDER BY startTime ASC, finishTime ASC
+                               ) AS rn
+                        FROM EventItems
+                        WHERE {keyFilter}finishTime >= $from
+                    )
+                    WHERE rn <= 2
+                    ORDER BY key ASC, startTime ASC, finishTime ASC;
+                    """;
+
+                if (key != null)
+                {
+                    cmd.Parameters.AddWithValue("$key", key);
+                }
+
+                cmd.Parameters.AddWithValue("$from", referenceTime.ToString("yyyy-MM-ddTHH:mm:ss.fffffff", CultureInfo.InvariantCulture));
+
+                using var reader = cmd.ExecuteReader();
+                while (reader.Read())
+                {
+                    var rowKey = reader.GetString(0);
+                    if (!TryReadEventItem(reader, 1, out var item) || item == null || item.FinishTime < referenceTime)
+                    {
+                        continue;
+                    }
+
+                    if (!result.TryGetValue(rowKey, out var channelEvents))
+                    {
+                        channelEvents = new EPGCurrentEvent();
+                        result[rowKey] = channelEvents;
+                    }
+
+                    if (channelEvents.CurrentEventItem == null && item.StartTime <= referenceTime)
+                    {
+                        channelEvents.CurrentEventItem = item;
+                    }
+                    else if (channelEvents.NextEventItem == null)
+                    {
+                        channelEvents.NextEventItem = item;
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                _log.Error(ex);
+            }
+
+            return result;
+        }
+
+        private static bool TryReadEventItem(SqliteDataReader reader, int startTimeOrdinal, out EventItem? item)
+        {
+            item = null;
+
+            var startTimeRaw = reader.GetString(startTimeOrdinal);
+            var finishTimeRaw = reader.GetString(startTimeOrdinal + 1);
+
+            if (!DateTime.TryParse(startTimeRaw, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var startTime) ||
+                !DateTime.TryParse(finishTimeRaw, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var finishTime))
+            {
+                return false;
+            }
+
+            item = new EventItem
+            {
+                StartTime = startTime,
+                FinishTime = finishTime,
+                EventName = reader.GetString(startTimeOrdinal + 2),
+                Text = reader.IsDBNull(startTimeOrdinal + 3) ? null : reader.GetString(startTimeOrdinal + 3)
+            };
+
+            return true;
         }
 
         /// <summary>

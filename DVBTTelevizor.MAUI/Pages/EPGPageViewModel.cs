@@ -29,7 +29,7 @@ namespace DVBTTelevizor.MAUI
         private ListViewSelector? _eventItemsListViewSelector = null;
         private ListViewSelector? _channelsListViewSelector = null;
 
-        private EITManager? _eitManager { get; set; } = null;
+        public DBStorage? DB { get; set; } = null;
         private SledovaniTV.SledovaniTV? _iptv { get; set; } = null;
 
         private EPGPageActiveItemEnum _activeItem = EPGPageActiveItemEnum.List;
@@ -40,15 +40,6 @@ namespace DVBTTelevizor.MAUI
             set
             {
                 _iptv = value;
-            }
-        }
-
-        public EITManager? EIT
-        {
-            get => _eitManager;
-            set
-            {
-                _eitManager = value;
             }
         }
 
@@ -157,7 +148,7 @@ namespace DVBTTelevizor.MAUI
 
                 if (iptvEvents != null && iptvEvents.Count > 0)
                 {
-                    await EIT?.AddOnlineEvents(iptvEvents, Channels);
+                    await DB?.AddOnlineEvents(iptvEvents, Channels);
                 }
             }
         }
@@ -171,11 +162,7 @@ namespace DVBTTelevizor.MAUI
                     return;
                 }
 
-                var events = EIT?.GetEvents(
-                        DateTime.Now,
-                        _channel.UniqueIdentifier,
-                        100) ?? new List<EventItem>();
-
+                var events = DB?.GetEvents(_channel.UniqueIdentifier, DateTime.Now, 1000);
 
                 await MainThread.InvokeOnMainThreadAsync(() =>
                 {

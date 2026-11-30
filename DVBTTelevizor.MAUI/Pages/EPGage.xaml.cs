@@ -156,18 +156,18 @@ public partial class EPGPage : ContentPage, IOnKeyDown
             _epgPageViewModel.Channels = value;
         }
     }
-    public EITManager? EIT
+    public DBStorage? DB
     {
         get
         {
-            return _epgPageViewModel?.EIT;
+            return _epgPageViewModel?.DB;
         }
         set
         {
             if (_epgPageViewModel == null)
                 return;
 
-            _epgPageViewModel.EIT = value;
+            _epgPageViewModel.DB = value;
         }
     }
 
