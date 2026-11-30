@@ -991,8 +991,6 @@ namespace DVBTTelevizor.MAUI
 
         private void OnDynamicLabelChanged(object sender, EventArgs e)
         {
-            if (_viewModel.EIT == null)
-                return;
 
             if (e is DynamicLabelChangedEventArgs dea)
             {

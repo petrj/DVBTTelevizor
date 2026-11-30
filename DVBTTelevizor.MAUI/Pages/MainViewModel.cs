@@ -27,7 +27,6 @@ namespace DVBTTelevizor.MAUI
 
         public Size PlayingChannelAspect { get; set; } = new Size(-1, -1);
 
-        public EITManager EIT { get; set; }
         public DBStorage DB { get; set; }
         public PIDManager PID { get; set; }
 
@@ -78,6 +77,15 @@ namespace DVBTTelevizor.MAUI
         private bool? _rtlsdrDriverInstalled = null;
         public bool MainLayoutVisible { get; set; } = true;
 
+        protected bool _scanning = false;
+        public bool Scanning
+        {
+            get
+            {
+                return _scanning;
+            }
+        }
+
 
         public MainViewModel(ILoggingService loggingService, IDriverConnector driver, ITVConfiguration tvConfiguration, IPublicDirectoryProvider publicDirectoryProvider)
             :base(loggingService,driver, tvConfiguration, publicDirectoryProvider)
@@ -85,7 +93,6 @@ namespace DVBTTelevizor.MAUI
             _driver = driver;
             _imgCache = new ImgCache(loggingService, publicDirectoryProvider);
 
-            EIT = new EITManager(loggingService, publicDirectoryProvider, driver);
             PID = new PIDManager(loggingService, publicDirectoryProvider, driver);
 
             DB = new DBStorage(publicDirectoryProvider, loggingService);
@@ -200,7 +207,6 @@ namespace DVBTTelevizor.MAUI
             {
                 _driver = m.Value;
 
-                EIT.SetDriver(_driver);
                 PID.SetDriver(_driver);
 
                 NotifyChange();
@@ -363,7 +369,6 @@ namespace DVBTTelevizor.MAUI
 
             try
             {
-                EIT.ClearAll();
                 PID.ClearAll();
 
                 _loggingService.Debug($"Cache cleared");
@@ -388,14 +393,14 @@ namespace DVBTTelevizor.MAUI
 
             try
             {
-                if (EIT != null)
+                if (DB != null)
                 {
-                    var currEv = EIT.GetEvent(DateTime.Now, channel.UniqueIdentifier);
-                    if (currEv != null)
+                    var currEv = DB.GetCurrentAndNextEvents(DateTime.Now, channel.UniqueIdentifier);
+                    if (currEv != null && currEv.ContainsKey(channel.UniqueIdentifier))
                     {
-                        channel.SetCurrentEvent(currEv);
+                        channel.SetCurrentEvent(currEv[channel.UniqueIdentifier]);
                         channel.NotifyChanges();
-                        return currEv;
+                        return currEv[channel.UniqueIdentifier];
                     }
                 }
 
@@ -469,6 +474,100 @@ namespace DVBTTelevizor.MAUI
             }
         }
 
+        private async Task<EITScanResult> ScanDVBT(int msTimeout = 2000)
+        {
+            if (_driver == null)
+            {
+                return new EITScanResult() { OK = false };
+            }
+
+            _loggingService.Debug($"[EIT] Scanning freq {_driver.LastTunedFreq}");
+
+            if (Scanning)
+            {
+                _loggingService.Debug($"[EIT] Scanning already running");
+
+                return new EITScanResult()
+                {
+                    OK = false
+                };
+            }
+
+            try
+            {
+                _scanning = true;
+
+                var scanRes = await _driver.ScanEPG(msTimeout);
+
+                _loggingService.Debug($"[EIT] scanned result: {scanRes.OK}");
+
+                if (!scanRes.OK)
+                {
+                    _loggingService.Debug($"[EIT] scanning failed");
+                    return scanRes;
+                }
+
+                var modifiedMapPIDs = new Dictionary<string, object>();
+
+                if (scanRes.CurrentEvents != null)
+                {
+                    // adding current events with negative ID
+                    foreach (var ev in scanRes.CurrentEvents)
+                    {
+                        // find online channel by key
+                        var channel = Channels?.FirstOrDefault(c => (c.Frequency == _driver.LastTunedFreq) && (c.ProgramMapPID == ev.Key));
+
+                        if (channel == null)
+                        {
+                            _loggingService.Debug($"[EIT] Channel not found for freq {_driver.LastTunedFreq} and programMapPID {ev.Key}");
+                            continue;
+                        }
+
+                        DB?.InsertEvent(channel.UniqueIdentifier, ev.Value);
+                    }
+                }
+
+                if (scanRes.ScheduledEvents != null)
+                {
+                    // adding scheduled events
+                    foreach (var sev in scanRes.ScheduledEvents)
+                    {
+                        // find online channel by key
+                        var channel = Channels?.FirstOrDefault(c => (c.Frequency == _driver.LastTunedFreq) && (c.ProgramMapPID == sev.Key));
+
+                        if (channel == null)
+                        {
+                            _loggingService.Debug($"[EIT] Channel not found for freq {_driver.LastTunedFreq} and programMapPID {sev.Key}");
+                            continue;
+                        }
+
+                        foreach (var ev in sev.Value)
+                        {
+                            DB?.InsertEvent(channel.UniqueIdentifier, ev);
+                        }
+                    }
+                }
+
+                return new EITScanResult()
+                {
+                    OK = true
+                };
+            }
+            catch (Exception ex)
+            {
+                _loggingService.Error(ex);
+
+                return new EITScanResult()
+                {
+                    OK = false
+                };
+            }
+            finally
+            {
+                _scanning = false;
+            }
+        }
+
         private async Task ScanEPGInternal(Channel channel, bool showIfFound, bool silent, int msRunTimeOut = 5000, int msScanTimeOut = 5000)
         {
             _loggingService.Info("ScanEPGInternal");
@@ -505,7 +604,7 @@ namespace DVBTTelevizor.MAUI
                     }
                 }
 
-                var res = await EIT.Scan(Channels, msScanTimeOut);
+                var res = await ScanDVBT(msScanTimeOut);
 
                 if (!justPlaying)
                 {
@@ -567,7 +666,6 @@ namespace DVBTTelevizor.MAUI
 
                 if (iptvEvents != null && iptvEvents.Count > 0)
                 {
-                    await EIT?.AddOnlineEvents(iptvEvents, Channels);
                     await DB?.AddOnlineEvents(iptvEvents, Channels);
                 }
             }
