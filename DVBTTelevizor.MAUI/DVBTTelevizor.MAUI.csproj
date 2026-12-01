@@ -282,4 +282,8 @@
 	  </None>
 	</ItemGroup>
 
+	<ItemGroup>
+	  <Folder Include="DBManager\" />
+	</ItemGroup>
+
 </Project>

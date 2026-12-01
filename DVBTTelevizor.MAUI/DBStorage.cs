@@ -61,6 +61,16 @@ namespace DVBTTelevizor.MAUI
                 """;
 
                 cmd?.ExecuteNonQuery();
+
+                cmd?.CommandText = """
+                CREATE TABLE IF NOT EXISTS PIDs (
+                    key TEXT NOT NULL,
+                    PID INT NOT NULL,
+                    PRIMARY KEY (key, PID)
+                );
+                """;
+
+                cmd?.ExecuteNonQuery();
             }
             catch (Exception ex)
             {
@@ -168,6 +178,106 @@ namespace DVBTTelevizor.MAUI
                 {
                     _log.Error(ex);
                 }
+            }
+        }
+
+        public void AddChannelPIDs(string key, List<long> PIDs)
+        {
+            try
+            {
+                ArgumentException.ThrowIfNullOrWhiteSpace(key);
+                ArgumentNullException.ThrowIfNull(PIDs);
+
+                using var connection = OpenConnection();
+                if (connection == null)
+                {
+                    return;
+                }
+
+                using var transaction = connection.BeginTransaction();
+
+                using (var deleteCmd = connection.CreateCommand())
+                {
+                    deleteCmd.Transaction = transaction;
+                    deleteCmd.CommandText = "DELETE FROM PIDs WHERE key = $key;";
+                    deleteCmd.Parameters.AddWithValue("$key", key);
+                    deleteCmd.ExecuteNonQuery();
+                }
+
+                using (var insertCmd = connection.CreateCommand())
+                {
+                    insertCmd.Transaction = transaction;
+                    insertCmd.CommandText = "INSERT OR IGNORE INTO PIDs (key, PID) VALUES ($key, $pid);";
+
+                    var keyParam = insertCmd.Parameters.Add("$key", SqliteType.Text);
+                    var pidParam = insertCmd.Parameters.Add("$pid", SqliteType.Integer);
+                    insertCmd.Prepare();
+
+                    foreach (var pid in PIDs)
+                    {
+                        keyParam.Value = key;
+                        pidParam.Value = pid;
+                        insertCmd.ExecuteNonQuery();
+                    }
+                }
+
+                transaction.Commit();
+            }
+            catch (Exception ex)
+            {
+                _log.Error(ex);
+            }
+        }
+
+        public List<long> GetChannelPIDs(string key)
+        {
+            var result = new List<long>();
+
+            try
+            {
+                ArgumentException.ThrowIfNullOrWhiteSpace(key);
+
+                using var connection = OpenConnection();
+                if (connection == null)
+                {
+                    return result;
+                }
+
+                using var cmd = connection.CreateCommand();
+                cmd.CommandText = "SELECT PID FROM PIDs WHERE key = $key ORDER BY PID;";
+                cmd.Parameters.AddWithValue("$key", key);
+
+                using var reader = cmd.ExecuteReader();
+                while (reader.Read())
+                {
+                    result.Add(reader.GetInt64(0));
+                }
+            }
+            catch (Exception ex)
+            {
+                _log.Error(ex);
+            }
+
+            return result;
+        }
+
+        public void ClearAllChannelPIDs()
+        {
+            try
+            {
+                using var connection = OpenConnection();
+                if (connection == null)
+                {
+                    return;
+                }
+
+                using var cmd = connection.CreateCommand();
+                cmd.CommandText = "DELETE FROM PIDs;";
+                cmd.ExecuteNonQuery();
+            }
+            catch (Exception ex)
+            {
+                _log.Error(ex);
             }
         }
 

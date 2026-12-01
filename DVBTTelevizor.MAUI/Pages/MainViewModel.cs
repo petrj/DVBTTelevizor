@@ -1,5 +1,4 @@
 using CommunityToolkit.Mvvm.Messaging;
-using DVBTTelevizor.DBManager;
 using DVBTTelevizor.MAUI.Messages;
 using DVBTTelevizor.TV;
 using LibVLCSharp.Shared;
@@ -28,7 +27,6 @@ namespace DVBTTelevizor.MAUI
         public Size PlayingChannelAspect { get; set; } = new Size(-1, -1);
 
         public DBStorage DB { get; set; }
-        public PIDManager PID { get; set; }
 
         public bool IsRecording { get; set; } = false;
 
@@ -92,8 +90,6 @@ namespace DVBTTelevizor.MAUI
         {
             _driver = driver;
             _imgCache = new ImgCache(loggingService, publicDirectoryProvider);
-
-            PID = new PIDManager(loggingService, publicDirectoryProvider, driver);
 
             DB = new DBStorage(publicDirectoryProvider, loggingService);
             DB.Initialize();
@@ -206,8 +202,6 @@ namespace DVBTTelevizor.MAUI
             WeakReferenceMessenger.Default.Register<DriverChangedMessage>(this, (r, m) =>
             {
                 _driver = m.Value;
-
-                PID.SetDriver(_driver);
 
                 NotifyChange();
             });
@@ -369,7 +363,7 @@ namespace DVBTTelevizor.MAUI
 
             try
             {
-                PID.ClearAll();
+                DB.ClearAllChannelPIDs();
 
                 _loggingService.Debug($"Cache cleared");
 
