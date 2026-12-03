@@ -759,7 +759,9 @@ namespace DVBTTelevizor.MAUI
                     // try to get geo position asynchronously (non-blocking for callers)
                     try
                     {
-                        var geo = await DVBTTelevizor.MAUI.Services.GeoHelper.GetGeoPositionAsync();
+                        // Ensure the whole permission request + location retrieval runs on the main thread
+                        var geo = await MainThread.InvokeOnMainThreadAsync(async () => await GeoHelper.GetGeoPositionAsync());
+
                         ch.Position = geo.position;
                         ch.PositionDescription = geo.description;
                     }

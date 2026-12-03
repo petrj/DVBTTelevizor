@@ -106,6 +106,15 @@
 	</ItemGroup>
 
 	<ItemGroup>
+	  <AndroidResource Remove="DBManager\**" />
+	  <Compile Remove="DBManager\**" />
+	  <EmbeddedResource Remove="DBManager\**" />
+	  <MauiCss Remove="DBManager\**" />
+	  <MauiXaml Remove="DBManager\**" />
+	  <None Remove="DBManager\**" />
+	</ItemGroup>
+
+	<ItemGroup>
 	  <None Remove="Platforms\Android\NLog.config" />
 	  <None Remove="Platforms\Android\Resources\mipmap-xxhdpi\banner.png" />
 	  <None Remove="Platforms\Android\Resources\values\styles.xml" />
@@ -280,10 +289,6 @@
 	  <None Update="Platforms\Windows\NLog.config">
 	    <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
 	  </None>
-	</ItemGroup>
-
-	<ItemGroup>
-	  <Folder Include="DBManager\" />
 	</ItemGroup>
 
 </Project>
