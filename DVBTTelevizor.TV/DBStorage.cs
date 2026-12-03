@@ -9,7 +9,7 @@ using System.Globalization;
 using System.Text;
 using System.Threading;
 
-namespace DVBTTelevizor.MAUI
+namespace DVBTTelevizor.TV
 {
     public class DBStorage : IDisposable
     {
@@ -418,9 +418,13 @@ namespace DVBTTelevizor.MAUI
                     {
                         channelEvents.CurrentEventItem = item;
                     }
-                    else if (channelEvents.NextEventItem == null)
+                    else if ((channelEvents.NextEventItem == null) && (channelEvents.CurrentEventItem != null))
                     {
-                        channelEvents.NextEventItem = item;
+                        // does item start right after CurrentEventItem?
+                        if ((item.StartTime - channelEvents.CurrentEventItem.FinishTime).TotalSeconds <= 60)
+                        {
+                            channelEvents.NextEventItem = item;
+                        }
                     }
                 }
             }
