@@ -629,6 +629,29 @@ namespace DVBTTelevizor.MAUI
             }
         }
 
+        public override bool DispatchGenericMotionEvent(MotionEvent? ev)
+        {
+            if (ev.Action == MotionEventActions.PointerIndexShift)
+            {
+                _loggingService.Info($"Wheel action axis: {ev.GetAxisValue(Axis.Vscroll)}");  // https://developer.android.com/reference/android/view/MotionEvent
+
+                if (ev.GetAxisValue(Axis.Vscroll) <= 0)
+                {
+                    WeakReferenceMessenger.Default.Send(new KeyDownMessage("down"));
+                }
+                else
+                {
+                    WeakReferenceMessenger.Default.Send(new KeyDownMessage("up"));
+                }
+
+                return true; // disable further mouse wheel event propagation
+            }
+            else
+            {
+                return base.DispatchGenericMotionEvent(ev);
+            }
+        }
+
         public override bool OnGenericMotionEvent(MotionEvent? e)
         {
             if (e != null && e.Action == MotionEventActions.Scroll)
