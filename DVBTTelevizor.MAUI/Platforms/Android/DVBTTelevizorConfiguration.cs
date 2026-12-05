@@ -1,6 +1,7 @@
 using Android.OS.Storage;
 using CommunityToolkit.Mvvm.Messaging;
 using DVBTTelevizor.TV;
+using GoogleGson;
 using LoggerService;
 using Newtonsoft.Json;
 using System;
@@ -503,23 +504,19 @@ namespace DVBTTelevizor.MAUI
             return new ObservableCollection<Channel>();
         }
 
-        public void SaveChannels(ObservableCollection<Channel> channels)
+        public void ClearChannels()
         {
             try
             {
-                _loggingService.Info("Saving channels");
-
-                var json = JsonConvert.SerializeObject(channels);
-
-                SavePersistingSettingValue<string>("ChannelsJson", json);
-
-                File.WriteAllText(ChannelsConfigFileName, json);
+                _loggingService.Debug("Clearing channels");
+                SavePersistingSettingValue<string>("ChannelsJson", JsonConvert.SerializeObject(new ObservableCollection<Channel>()));
             }
             catch (Exception ex)
             {
                 _loggingService.Error(ex);
             }
         }
+
 
         public string Language
         {

@@ -6,6 +6,7 @@ using System.Collections.ObjectModel;
 using static System.Net.Mime.MediaTypeNames;
 using Microsoft.Maui.ApplicationModel;
 using System.Globalization;
+using DVBTTelevizor.TV;
 
 namespace DVBTTelevizor.MAUI;
 
@@ -18,17 +19,20 @@ public partial class ChannelPage : ContentPage, IOnKeyDown
     private string? _previousName = null;
     private string? _previousNumber = null;
 
+    private DBStorage? _db = null;
+
     private static readonly char[] PositionSeparators = [',', ';'];
 
     private List<MenuItem> _menuItems = new List<MenuItem>();
     private KeyboardFocusableItemList _focusItems;
 
-    public ChannelPage(ILoggingService loggingService, IDriverConnector driver, ITVConfiguration tvConfiguration, IPublicDirectoryProvider publicDirectoryProvider)
+    public ChannelPage(ILoggingService loggingService, IDriverConnector driver, ITVConfiguration tvConfiguration, IPublicDirectoryProvider publicDirectoryProvider, DBStorage db)
     {
         InitializeComponent();
 
         _loggingService = loggingService;
         _configuration = tvConfiguration;
+        _db = db;
 
         BindingContext = _channelPageViewModel = new ChannelPageViewModel(loggingService, driver, tvConfiguration, publicDirectoryProvider);
 
@@ -606,8 +610,8 @@ public partial class ChannelPage : ContentPage, IOnKeyDown
 
     private void ReloadChannels(string? uniqueIdentifier)
     {
-        _configuration.SaveChannels(_channelPageViewModel.Channels);
-        _channelPageViewModel.Channels = _configuration.GetChannels();
+        _db?.UpdateChannels(_channelPageViewModel.Channels);
+        _channelPageViewModel.Channels = _db?.GetChannels();
         if (uniqueIdentifier != null)
         {
             _channelPageViewModel.Channel = Channel.GetChannelByUniqueId(uniqueIdentifier, _channelPageViewModel.Channels);

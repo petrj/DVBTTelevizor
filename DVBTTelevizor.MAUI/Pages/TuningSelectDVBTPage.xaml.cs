@@ -17,9 +17,10 @@ public partial class TuningSelectDVBTPage : ContentPage, ITuningPage, IOnKeyDown
     private IPublicDirectoryProvider _publicDirectoryProvider;
 
     public bool Finished { get; set; } = false;
+    private DBStorage _dbStorage;
 
 
-    public TuningSelectDVBTPage(ILoggingService loggingService, IDriverConnector driver, ITVConfiguration tvConfiguration, IPublicDirectoryProvider publicDirectoryProvider)
+    public TuningSelectDVBTPage(ILoggingService loggingService, IDriverConnector driver, ITVConfiguration tvConfiguration, IPublicDirectoryProvider publicDirectoryProvider, DBStorage dbStorage)
     {
         InitializeComponent();
 
@@ -27,6 +28,7 @@ public partial class TuningSelectDVBTPage : ContentPage, ITuningPage, IOnKeyDown
         _driver = driver;
         _configuration = tvConfiguration;
         _publicDirectoryProvider = publicDirectoryProvider;
+        _dbStorage = dbStorage;
 
         BindingContext = _tuningSelectDVBTViewModel = new TuningSelectDVBTPageViewModel(loggingService, driver, tvConfiguration, publicDirectoryProvider);
         _tuningSelectDVBTViewModel.Initializing = false;
@@ -245,7 +247,7 @@ public partial class TuningSelectDVBTPage : ContentPage, ITuningPage, IOnKeyDown
 
     public async Task ShowPage<T>() where T : Page
     {
-        var page = MainPage.GetOrCreatePage<T>(_loggingService, _driver, null, _configuration, _publicDirectoryProvider);
+        var page = MainPage.GetOrCreatePage<T>(_loggingService, _driver, null, _configuration, _dbStorage, _publicDirectoryProvider);
 
         if (page is ITuningPage tuPage)
         {

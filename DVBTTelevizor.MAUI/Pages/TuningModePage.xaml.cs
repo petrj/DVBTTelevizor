@@ -1,6 +1,7 @@
 
 using CommunityToolkit.Mvvm.Messaging;
 using DVBTTelevizor.MAUI.Messages;
+using DVBTTelevizor.TV;
 using LoggerService;
 using static System.Net.Mime.MediaTypeNames;
 
@@ -14,10 +15,11 @@ public partial class TuningModePage : ContentPage, IOnKeyDown, ITuningPage
     private IDriverConnector _driver;
     private ITVConfiguration _configuration;
     private IPublicDirectoryProvider _publicDirectoryProvider;
+    private DBStorage _dbStorage;
 
     private KeyboardFocusableItemList _focusItems;
 
-    public TuningModePage(ILoggingService loggingService, IDriverConnector driver, ITVConfiguration tvConfiguration,  IPublicDirectoryProvider publicDirectoryProvider)
+    public TuningModePage(ILoggingService loggingService, IDriverConnector driver, ITVConfiguration tvConfiguration,  IPublicDirectoryProvider publicDirectoryProvider, DBStorage dbStorage)
     {
         InitializeComponent();
 
@@ -25,6 +27,7 @@ public partial class TuningModePage : ContentPage, IOnKeyDown, ITuningPage
         _driver = driver;
         _configuration = tvConfiguration;
         _publicDirectoryProvider = publicDirectoryProvider;
+        _dbStorage = dbStorage;
 
         BindingContext = _viewModel = new TuningModePageViewModel(loggingService, driver, tvConfiguration, publicDirectoryProvider);
 
@@ -139,7 +142,7 @@ public partial class TuningModePage : ContentPage, IOnKeyDown, ITuningPage
 
     public async Task ShowPage<T>(TuneModeEnum mode) where T : Page
     {
-        var page = MainPage.GetOrCreatePage<T>(_loggingService, _driver, null, _configuration, _publicDirectoryProvider);
+        var page = MainPage.GetOrCreatePage<T>(_loggingService, _driver, null, _configuration, _dbStorage, _publicDirectoryProvider);
 
         _viewModel?.Settings.TuningMode = mode;
 

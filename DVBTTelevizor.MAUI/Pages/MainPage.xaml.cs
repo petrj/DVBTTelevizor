@@ -980,7 +980,7 @@ namespace DVBTTelevizor.MAUI
                     {
                         MainThread.BeginInvokeOnMainThread(async () =>
                         {
-                            _configuration.SaveChannels(_viewModel.Channels);
+                            _viewModel.DB?.UpdateChannels(_viewModel.Channels);
                             _viewModel.PlayingChannel.NotifyChanges();
                             _viewModel.NotifyChannelChange();
                         });
@@ -2882,6 +2882,7 @@ namespace DVBTTelevizor.MAUI
            IDriverConnector driverConnector,
            SledovaniTV.SledovaniTV iptv,
            ITVConfiguration configuration,
+           DBStorage db,
            IPublicDirectoryProvider publicDirectoryProvider,
            Action? dissapearing = null
            ) where T : Page
@@ -2899,22 +2900,22 @@ namespace DVBTTelevizor.MAUI
                 switch (typeof(T))
                 {
                     case Type t when t == typeof(SettingsPage):
-                        page = new SettingsPage(loggingService, driverConnector, iptv, configuration, publicDirectoryProvider);
+                        page = new SettingsPage(loggingService, driverConnector, iptv, configuration, publicDirectoryProvider, db);
                         break;
                     case Type t when t == typeof(AboutPage):
                         page = new AboutPage(loggingService, driverConnector, configuration, publicDirectoryProvider);
                         break;
                     case Type t when t == typeof(FilterPage):
-                        page = new FilterPage(loggingService, driverConnector, configuration, publicDirectoryProvider);
+                        page = new FilterPage(loggingService, driverConnector, configuration, publicDirectoryProvider, db);
                         break;
                     case Type t when t == typeof(SelectDriverPage):
-                        page = new SelectDriverPage(loggingService, driverConnector, configuration, publicDirectoryProvider);
+                        page = new SelectDriverPage(loggingService, driverConnector, configuration, publicDirectoryProvider, db);
                         break;
                     case Type t when t == typeof(TuningDriverPage):
-                        page = new TuningDriverPage(loggingService, driverConnector, configuration, publicDirectoryProvider);
+                        page = new TuningDriverPage(loggingService, driverConnector, configuration, publicDirectoryProvider, db);
                         break;
                     case Type t when t == typeof(ChannelPage):
-                        page = new ChannelPage(loggingService, driverConnector, configuration, publicDirectoryProvider);
+                        page = new ChannelPage(loggingService, driverConnector, configuration, publicDirectoryProvider, db);
                         break;
                     case Type t when t == typeof(GainPage):
                         page = new GainPage(loggingService, driverConnector, configuration, publicDirectoryProvider);
@@ -2923,22 +2924,22 @@ namespace DVBTTelevizor.MAUI
                         page = new DriverStatPage(loggingService, driverConnector, configuration, publicDirectoryProvider);
                         break;
                     case Type t when t == typeof(TuningSelectDVBTPage):
-                        page = new TuningSelectDVBTPage(loggingService, driverConnector, configuration, publicDirectoryProvider);
+                        page = new TuningSelectDVBTPage(loggingService, driverConnector, configuration, publicDirectoryProvider, db);
                         break;
                     case Type t when t == typeof(TuningProgressPage):
-                        page = new TuningProgressPage(loggingService, driverConnector, configuration, publicDirectoryProvider);
+                        page = new TuningProgressPage(loggingService, driverConnector, configuration, publicDirectoryProvider, db);
                         break;
                     case Type t when t == typeof(TuningFrequenciesPage):
-                        page = new TuningFrequenciesPage(loggingService, driverConnector, configuration, publicDirectoryProvider);
+                        page = new TuningFrequenciesPage(loggingService, driverConnector, configuration, publicDirectoryProvider, db);
                         break;
                     case Type t when t == typeof(FrequencyPage):
                         page = new FrequencyPage(loggingService, driverConnector, configuration, publicDirectoryProvider);
                         break;
                     case Type t when t == typeof(TuningModePage):
-                        page = new TuningModePage(loggingService, driverConnector, configuration, publicDirectoryProvider);
+                        page = new TuningModePage(loggingService, driverConnector, configuration, publicDirectoryProvider, db);
                         break;
                     case Type t when t == typeof(DriverPage):
-                        page = new DriverPage(loggingService, driverConnector, configuration, publicDirectoryProvider);
+                        page = new DriverPage(loggingService, driverConnector, configuration, publicDirectoryProvider, db);
                         break;
                     case Type t when t == typeof(EPGPage):
                         page = new EPGPage(loggingService, driverConnector, configuration, publicDirectoryProvider);
@@ -2965,12 +2966,12 @@ namespace DVBTTelevizor.MAUI
 
         public Page GetOrCreatePage<T>() where T : Page
         {
-            return MainPage.GetOrCreatePage<T>(_loggingService, _driver, _viewModel.IPTV, _configuration, _publicDirectoryProvider);
+            return MainPage.GetOrCreatePage<T>(_loggingService, _driver, _viewModel.IPTV, _configuration, _viewModel.DB,  _publicDirectoryProvider);
         }
 
         public async Task ShowPage<T>() where T : Page
         {
-            await MainPage.ShowPage<T>(Navigation, _loggingService, _driver, _viewModel.IPTV, _configuration, _publicDirectoryProvider);
+            await MainPage.ShowPage<T>(Navigation, _loggingService, _driver, _viewModel.IPTV, _configuration, _viewModel.DB, _publicDirectoryProvider);
         }
 
         public static async Task ShowPage<T>(
@@ -2979,11 +2980,12 @@ namespace DVBTTelevizor.MAUI
             IDriverConnector driverConnector,
             SledovaniTV.SledovaniTV iptv,
             ITVConfiguration configuration,
+            DBStorage db,
             IPublicDirectoryProvider publicDirectoryProvider
             ) where T : Page
         {
 
-            var page = GetOrCreatePage<T>(loggingService, driverConnector, iptv, configuration, publicDirectoryProvider);
+            var page = GetOrCreatePage<T>(loggingService, driverConnector, iptv, configuration, db, publicDirectoryProvider);
 
             await ShowPage<T>(navigation, page);
         }
@@ -3898,7 +3900,7 @@ namespace DVBTTelevizor.MAUI
                         if (_viewModel.SelectedChannel != null)
                         {
                             _viewModel.SelectedChannel.SelectedSubtitle = desc.Id.ToString();
-                            _viewModel.Config.SaveChannels(_viewModel.Channels);
+                            _viewModel.DB.UpdateChannels(_viewModel.Channels);
                         }
                         break;
                     }
@@ -3941,7 +3943,7 @@ namespace DVBTTelevizor.MAUI
                         if (_viewModel.SelectedChannel != null)
                         {
                             _viewModel.SelectedChannel.SelectedAudioTrack = desc.Id.ToString();
-                            _viewModel.Config.SaveChannels(_viewModel.Channels);
+                            _viewModel.DB.UpdateChannels(_viewModel.Channels);
                         }
                         break;
                     }
@@ -4138,7 +4140,7 @@ namespace DVBTTelevizor.MAUI
                     }
                     break;
                 case "menuFilter":
-                        var filterPage = MainPage.GetOrCreatePage<FilterPage>(_loggingService, _driver, null, _configuration, _publicDirectoryProvider, RefreshChannelsAfterFilterChanged);
+                        var filterPage = MainPage.GetOrCreatePage<FilterPage>(_loggingService, _driver, null, _configuration, _viewModel.DB, _publicDirectoryProvider, RefreshChannelsAfterFilterChanged);
                         await MainPage.ShowPage<FilterPage>(Navigation, filterPage);
                     await ShowPage<FilterPage>();
                     break;

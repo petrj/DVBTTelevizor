@@ -16,7 +16,8 @@ namespace DVBTTelevizor
         public string ConfigDirectory { get; set; }
 
         public ObservableCollection<Channel> GetChannels();
-        public void SaveChannels(ObservableCollection<Channel> channels);
+
+        public void ClearChannels();
 
         public string LastSelectedChannelUniqueIdentifier { get; set; }
 

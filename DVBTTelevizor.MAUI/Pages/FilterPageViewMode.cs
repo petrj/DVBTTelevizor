@@ -15,12 +15,14 @@ namespace DVBTTelevizor.MAUI
         public ObservableCollection<MultiplexInfo> Multiplexes { get; } = new ObservableCollection<MultiplexInfo>();
         private readonly ITVConfiguration _tvConfiguration;
         private readonly ILoggingService _loggingService;
+        private readonly DBStorage _dbStorage;
 
-        public FilterPageViewModel(ILoggingService loggingService, IDriverConnector driver, ITVConfiguration tvConfiguration, IPublicDirectoryProvider publicDirectoryProvider)
+        public FilterPageViewModel(ILoggingService loggingService, IDriverConnector driver, ITVConfiguration tvConfiguration, IPublicDirectoryProvider publicDirectoryProvider, DBStorage dBStorage)
           : base(loggingService, driver, tvConfiguration, publicDirectoryProvider)
         {
             _tvConfiguration = tvConfiguration;
             _loggingService = loggingService;
+            _dbStorage = dBStorage;
         }
 
         public void UpdateFilter()
@@ -67,7 +69,7 @@ namespace DVBTTelevizor.MAUI
             {
                 Multiplexes.Clear();
 
-                var chs = _tvConfiguration.GetChannels();
+                var chs = _dbStorage.GetChannels();
                 var nameToInfo = new Dictionary<string, MultiplexInfo>();
 
                 foreach (var ch in chs)

@@ -36,11 +36,13 @@ namespace DVBTTelevizor.MAUI
 
         public Channel _selectedChannel = null;
         private bool _showPairedDevice = false;
+        private readonly DBStorage _dbStorage;
 
-        public SettingsPageViewModel(ILoggingService loggingService, IDriverConnector driver, SledovaniTV.SledovaniTV iptv, ITVConfiguration tvConfiguration, IPublicDirectoryProvider publicDirectoryProvider)
+        public SettingsPageViewModel(ILoggingService loggingService, IDriverConnector driver, SledovaniTV.SledovaniTV iptv, ITVConfiguration tvConfiguration, IPublicDirectoryProvider publicDirectoryProvider, DBStorage dbStorage)
           : base(loggingService, driver, tvConfiguration, publicDirectoryProvider)
         {
             _iptv = iptv;
+            _dbStorage = dbStorage;
 
             WeakReferenceMessenger.Default.Register<ExternalDeviceWriteAccessGranted>(this, (r, m) =>
             {
@@ -272,7 +274,7 @@ namespace DVBTTelevizor.MAUI
                 ProgramMapPID = 0
             };
 
-            var channels = _configuration.GetChannels();
+            var channels = _dbStorage?.GetChannels();
 
             if (channels.Count == 0)
             {

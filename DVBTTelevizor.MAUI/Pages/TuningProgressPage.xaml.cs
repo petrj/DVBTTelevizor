@@ -38,18 +38,20 @@ public partial class TuningProgressPage : ContentPage, ITuningPage, IOnKeyDown
     private long _sliderFreqKHz = 0;
     private ConcurrentQueue<long> _sliderFreqKHzQueue = new ConcurrentQueue<long>();
     private bool _tuneAfterConnect = false;
+    private DBStorage _dbStorage;
 
-    public TuningProgressPage(ILoggingService loggingService, IDriverConnector driver, ITVConfiguration tvConfiguration, IPublicDirectoryProvider publicDirectoryProvider)
+    public TuningProgressPage(ILoggingService loggingService, IDriverConnector driver, ITVConfiguration tvConfiguration, IPublicDirectoryProvider publicDirectoryProvider, DBStorage dbStorage)
     {
         InitializeComponent();
 
         _loggingService = loggingService;
         _configuration = tvConfiguration;
         _publicDirectoryProvider = publicDirectoryProvider;
+        _dbStorage = dbStorage;
 
-        BindingContext = _viewModel = new TuningProgressPageViewModel(loggingService, driver, tvConfiguration, publicDirectoryProvider);
+        BindingContext = _viewModel = new TuningProgressPageViewModel(loggingService, driver, tvConfiguration, publicDirectoryProvider, _dbStorage);
 
-        _driverPage = new DriverPage(_loggingService, driver, _configuration, publicDirectoryProvider);
+        _driverPage = new DriverPage(_loggingService, driver, _configuration, publicDirectoryProvider, _dbStorage);
 
         _appMenu = new AppMenu(MainMenu);
         _appMenu.FontSize = _configuration.AppFontSize;
@@ -732,7 +734,7 @@ public partial class TuningProgressPage : ContentPage, ITuningPage, IOnKeyDown
                     break;
 
                 case "menuDriver":
-                    var driverPage = new DriverPage(_loggingService, _viewModel.Driver, _configuration, _publicDirectoryProvider);
+                    var driverPage = new DriverPage(_loggingService, _viewModel.Driver, _configuration, _publicDirectoryProvider, _dbStorage);
                     await Navigation.PushAsync(driverPage);
                     break;
 

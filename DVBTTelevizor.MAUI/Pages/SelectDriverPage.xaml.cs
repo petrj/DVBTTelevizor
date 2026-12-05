@@ -17,8 +17,9 @@ public partial class SelectDriverPage : ContentPage, IOnKeyDown
 
     private KeyboardFocusableItemList _focusItems;
     private IPublicDirectoryProvider _publicDirectoryProvider;
+    private DBStorage _dbStorage;
 
-    public SelectDriverPage(ILoggingService loggingService, IDriverConnector driver, ITVConfiguration tvConfiguration,  IPublicDirectoryProvider publicDirectoryProvider)
+    public SelectDriverPage(ILoggingService loggingService, IDriverConnector driver, ITVConfiguration tvConfiguration,  IPublicDirectoryProvider publicDirectoryProvider, DBStorage dbStorage)
     {
         InitializeComponent();
 
@@ -26,6 +27,7 @@ public partial class SelectDriverPage : ContentPage, IOnKeyDown
         _driver = driver;
         _configuration = tvConfiguration;
         _publicDirectoryProvider = publicDirectoryProvider;
+        _dbStorage = dbStorage;
 
         BindingContext = _viewModel = new SelectDriverPageViewModel(loggingService, driver, tvConfiguration, publicDirectoryProvider);
 
@@ -128,7 +130,7 @@ public partial class SelectDriverPage : ContentPage, IOnKeyDown
 
     private async Task ShowPage(AppDriverTypeEnum driverType)
     {
-        var page = MainPage.GetOrCreatePage<DriverPage>(_loggingService, _driver, null, _configuration, _publicDirectoryProvider) as DriverPage;
+        var page = MainPage.GetOrCreatePage<DriverPage>(_loggingService, _driver, null, _configuration, _dbStorage, _publicDirectoryProvider) as DriverPage;
 
         page.PageDriver = driverType;
 

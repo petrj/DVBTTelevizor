@@ -89,10 +89,6 @@ namespace DVBTTelevizor.TV
             return new ObservableCollection<Channel>();
         }
 
-        public void SaveChannels(ObservableCollection<Channel> channels)
-        {
-        }
-
         public static DummyConfiguration FromConfiguration(ITVConfiguration configuration)
         {
             var dummyConfig = new DummyConfiguration();
@@ -225,6 +221,10 @@ namespace DVBTTelevizor.TV
             configuration.UpdatedTo2026_rev3 = UpdatedTo2026_rev3;
             configuration.ConfigDirectory = ConfigDirectory;
             configuration.SledovaniTVResolution = SledovaniTVResolution;
+        }
+
+        public void ClearChannels()
+        {
         }
     }
 }

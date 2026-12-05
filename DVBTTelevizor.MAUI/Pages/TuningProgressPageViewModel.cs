@@ -59,6 +59,7 @@ namespace DVBTTelevizor.MAUI
         public event EventHandler? ChannelFound = null;
 
         private IDriverConnector? _driver = null;
+        private DBStorage _dbStorage;
 
         private void SetupDriver(IDriverConnector driver)
         {
@@ -68,11 +69,12 @@ namespace DVBTTelevizor.MAUI
             _driver.OnServiceFound += Demodulator_OnServiceFound;
         }
 
-        public TuningProgressPageViewModel(ILoggingService loggingService, IDriverConnector driver, ITVConfiguration tvConfiguration, IPublicDirectoryProvider publicDirectoryProvider)
+        public TuningProgressPageViewModel(ILoggingService loggingService, IDriverConnector driver, ITVConfiguration tvConfiguration, IPublicDirectoryProvider publicDirectoryProvider, DBStorage dbStorage)
           : base(loggingService, driver, tvConfiguration, publicDirectoryProvider)
         {
             SetupDriver(driver);
             Settings = new TuningSettings(loggingService);
+            _dbStorage = dbStorage;
 
             _listViewSelector = new ListViewSelector(new ObservableCollection<IListViewSelector>(Channels.Cast<IListViewSelector>()));
 
@@ -311,7 +313,7 @@ namespace DVBTTelevizor.MAUI
                 {
                     lock (_channelUpdateLock)
                     {
-                        var configChannels = _configuration.GetChannels();
+                        var configChannels = _dbStorage?.GetChannels();
 
                         // looking for the same channel
                         var channelAlreadySaved = false;
@@ -367,7 +369,7 @@ namespace DVBTTelevizor.MAUI
                             configChannels.Add(channel.Clone());
 
                             _loggingService.Debug($"New channel {channel.Name} added to configuration with number {channel.Number} ({JsonConvert.SerializeObject(configChannels)})");
-                            _configuration.SaveChannels(configChannels);
+                            _dbStorage.UpdateChannels(configChannels);
                         }
                     }
                 });

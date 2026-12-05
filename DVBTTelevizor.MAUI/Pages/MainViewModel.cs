@@ -94,6 +94,8 @@ namespace DVBTTelevizor.MAUI
             DB = new DBStorage(publicDirectoryProvider, loggingService);
             DB.Initialize();
 
+            MigrateDB();
+
             _listViewSelector = new ListViewSelector(new ObservableCollection<IListViewSelector>(Channels.Cast<IListViewSelector>()));
             _listViewSelector.OnItemChanged += delegate
             {
@@ -115,6 +117,33 @@ namespace DVBTTelevizor.MAUI
             _recordingBackgroundWorker.DoWork += _recordingBackgroundWorker_DoWork;
 
             BackgroundCommandWorker.RunInBackground(CommandScanEPG, 10, 6);
+        }
+
+        private void MigrateDB()
+        {
+            _loggingService.Info($"MigrateDB");
+
+            try
+            {
+
+                var dbChannels = DB.GetChannels();
+                var configChannels = _configuration.GetChannels();
+
+                if (configChannels.Count > 0 && dbChannels.Count == 0)
+                {
+                    _loggingService.Info("Migrating channels from configuration to DB");
+
+                    DB.UpdateChannels(configChannels);
+
+                    _configuration.ClearChannels();
+
+                    WeakReferenceMessenger.Default.Send(new ChannelsChangedMessage(String.Empty));
+                }
+            }
+            catch (Exception ex)
+            {
+                _loggingService.Error(ex, "MigrateDB failed");
+            }
         }
 
         private void InitCommands()
@@ -747,7 +776,7 @@ namespace DVBTTelevizor.MAUI
                 }
 
                 var iptvChannels = await IPTV.GetChannels(_configuration.SledovaniTVResolution);
-                var channels = _configuration.GetChannels();
+                var channels = DB?.GetChannels();
 
                 var countImported = 0;
                 var countUpdated = 0;
@@ -796,7 +825,7 @@ namespace DVBTTelevizor.MAUI
                     }
                 }
 
-                _configuration.SaveChannels(channels);
+                DB?.UpdateChannels(channels);
 
                 WeakReferenceMessenger.Default.Send(new ChannelsChangedMessage(String.Empty));
                 WeakReferenceMessenger.Default.Send(new ToastMessage("SledovaniTV: " + "{0} channels updated, {1} added".Translated(countUpdated.ToString(), countImported.ToString())));
@@ -838,7 +867,7 @@ namespace DVBTTelevizor.MAUI
 
                 await _semaphoreSlim.WaitAsync();
 
-                var channels = _configuration.GetChannels();
+                var channels = DB?.GetChannels();
 
                 await SledovaniTVRefresh();
 
@@ -1056,7 +1085,7 @@ namespace DVBTTelevizor.MAUI
                     }
                 }
 
-                _configuration.SaveChannels(Channels);
+                DB?.UpdateChannels(Channels);
 
                 await RefreshChannels();
 

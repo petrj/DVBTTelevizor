@@ -18,10 +18,11 @@ public partial class TuningDriverPage : ContentPage, IOnKeyDown
 
     private TuningSettings _tuningSettings;
     private IPublicDirectoryProvider _publicDirectoryProvider;
+    private DBStorage _dbStorage;
 
     private KeyboardFocusableItemList _focusItems;
 
-    public TuningDriverPage(ILoggingService loggingService, IDriverConnector driver, ITVConfiguration tvConfiguration,  IPublicDirectoryProvider publicDirectoryProvider)
+    public TuningDriverPage(ILoggingService loggingService, IDriverConnector driver, ITVConfiguration tvConfiguration,  IPublicDirectoryProvider publicDirectoryProvider, DBStorage dbStorage)
     {
         InitializeComponent();
 
@@ -29,6 +30,7 @@ public partial class TuningDriverPage : ContentPage, IOnKeyDown
         _driver = driver;
         _configuration = tvConfiguration;
         _publicDirectoryProvider = publicDirectoryProvider;
+        _dbStorage = dbStorage;
 
         _tuningSettings = new TuningSettings(_loggingService);
 
@@ -225,7 +227,7 @@ public partial class TuningDriverPage : ContentPage, IOnKeyDown
 
         _tuningSettings.LocationEnabled = await RequestLocationPermissionAsync();
 
-        var page = MainPage.GetOrCreatePage<T>(_loggingService, _driver, null, _configuration, _publicDirectoryProvider);
+        var page = MainPage.GetOrCreatePage<T>(_loggingService, _driver, null, _configuration, _dbStorage, _publicDirectoryProvider);
 
         if (page is ITuningPage tuPage)
         {

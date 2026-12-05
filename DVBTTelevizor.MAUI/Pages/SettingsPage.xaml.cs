@@ -27,15 +27,17 @@ public partial class SettingsPage : ContentPage, IOnKeyDown
 
     private KeyboardFocusableItemList _focusItems;
     private List<MenuItem> _menuItems = new List<MenuItem>();
+    private DBStorage _dbStorage;
 
-    public SettingsPage(ILoggingService loggingService, IDriverConnector driver, SledovaniTV.SledovaniTV iptv, ITVConfiguration tvConfiguration, IPublicDirectoryProvider publicDirectoryProvider)
+    public SettingsPage(ILoggingService loggingService, IDriverConnector driver, SledovaniTV.SledovaniTV iptv, ITVConfiguration tvConfiguration, IPublicDirectoryProvider publicDirectoryProvider, DBStorage dbStorage)
 	{
         InitializeComponent();
 
         _loggingService = loggingService;
         _configuration = tvConfiguration;
+        _dbStorage = dbStorage;
 
-        BindingContext = _settingsPageViewModel = new SettingsPageViewModel(loggingService, driver, iptv, tvConfiguration, publicDirectoryProvider);
+        BindingContext = _settingsPageViewModel = new SettingsPageViewModel(loggingService, driver, iptv, tvConfiguration, publicDirectoryProvider, dbStorage);
 
 
         Unloaded += SettingsPage_Unloaded;
@@ -299,7 +301,7 @@ public partial class SettingsPage : ContentPage, IOnKeyDown
     {
         _menuItems.Clear();
 
-        var channels = _configuration.GetChannels();
+        var channels = _dbStorage?.GetChannels();
         var chByType = new Dictionary<ChannelTypeEnum, int>();
         foreach (var ch in channels)
         {
@@ -391,7 +393,7 @@ public partial class SettingsPage : ContentPage, IOnKeyDown
         if (channelType == null)
         {
             // delete all channels
-            _configuration.SaveChannels(new ObservableCollection<Channel>());
+            _dbStorage?.UpdateChannels(new ObservableCollection<Channel>());
 
             if (notify)
             {
@@ -403,7 +405,7 @@ public partial class SettingsPage : ContentPage, IOnKeyDown
         else
         {
             var channelsToDelete = new List<Channel>();
-            var channels = _configuration.GetChannels();
+            var channels = _dbStorage?.GetChannels();
             foreach (var channel in channels)
             {
                 if (channel.ChannelType == channelType)
@@ -419,7 +421,7 @@ public partial class SettingsPage : ContentPage, IOnKeyDown
                 channelsToDelete.RemoveAt(0);
             }
 
-            _configuration.SaveChannels(channels);
+            _dbStorage?.UpdateChannels(channels);
 
             if (notify)
             {
@@ -906,7 +908,7 @@ public partial class SettingsPage : ContentPage, IOnKeyDown
                 }
             }
 
-            var channels = _configuration.GetChannels();
+            var channels = _dbStorage?.GetChannels();
             var json = JsonConvert.SerializeObject(channels);
 
             File.WriteAllText(_settingsPageViewModel.AndroidChannelsListPath, json);
@@ -932,7 +934,7 @@ public partial class SettingsPage : ContentPage, IOnKeyDown
                 return;
             }
 
-            var channels = _configuration.GetChannels();
+            var channels = _dbStorage?.GetChannels();
 
             if ((channels.Count > 0) && (importChannels == ImportChannelsEnum.None))
             {
@@ -976,7 +978,7 @@ public partial class SettingsPage : ContentPage, IOnKeyDown
                 }
             }
 
-            _configuration.SaveChannels(channels);
+            _dbStorage?.UpdateChannels(channels);
 
             WeakReferenceMessenger.Default.Send(new ChannelsChangedMessage(String.Empty));
 

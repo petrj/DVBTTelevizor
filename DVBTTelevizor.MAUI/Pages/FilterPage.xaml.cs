@@ -1,5 +1,6 @@
 using CommunityToolkit.Mvvm.Messaging;
 using DVBTTelevizor.MAUI.Messages;
+using DVBTTelevizor.TV;
 using LoggerService;
 using Microsoft.Maui.Controls.PlatformConfiguration;
 using System.Linq.Expressions;
@@ -15,13 +16,13 @@ public partial class FilterPage : ContentPage, IOnKeyDown
 
     private KeyboardFocusableItemList _focusItems;
 
-    public FilterPage(ILoggingService loggingService, IDriverConnector driver, ITVConfiguration tvConfiguration, IPublicDirectoryProvider publicDirectoryProvider)
+    public FilterPage(ILoggingService loggingService, IDriverConnector driver, ITVConfiguration tvConfiguration, IPublicDirectoryProvider publicDirectoryProvider, DBStorage dbStorage)
     {
         InitializeComponent();
 
         _loggingService = loggingService;
 
-        BindingContext = _filterPageViewModel = new FilterPageViewModel(loggingService, driver, tvConfiguration, publicDirectoryProvider);
+        BindingContext = _filterPageViewModel = new FilterPageViewModel(loggingService, driver, tvConfiguration, publicDirectoryProvider, dbStorage);
 
         BuildFocusableItems();
     }

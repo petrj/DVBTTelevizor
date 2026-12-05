@@ -305,7 +305,7 @@ namespace DVBTTelevizor.TV
             }
         }
 
-        public void UpdateChannels(List<Channel> channels)
+        public void UpdateChannels(ObservableCollection<Channel> channels)
         {
             try
             {
@@ -452,9 +452,9 @@ namespace DVBTTelevizor.TV
             }
         }
 
-        public List<Channel> GetChannels()
+        public ObservableCollection<Channel> GetChannels()
         {
-            var result = new List<Channel>();
+            var result = new ObservableCollection<Channel>();
 
             try
             {

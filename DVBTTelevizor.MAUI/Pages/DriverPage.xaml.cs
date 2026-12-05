@@ -18,7 +18,9 @@ public partial class DriverPage : ContentPage, IOnKeyDown
 
     private AppMenu _appMenu = null;
 
-    public DriverPage(ILoggingService loggingService, IDriverConnector driver, ITVConfiguration tvConfiguration, IPublicDirectoryProvider publicDirectoryProvider)
+    private DBStorage _db;
+
+    public DriverPage(ILoggingService loggingService, IDriverConnector driver, ITVConfiguration tvConfiguration, IPublicDirectoryProvider publicDirectoryProvider, DBStorage db)
     {
         InitializeComponent();
 
@@ -26,6 +28,7 @@ public partial class DriverPage : ContentPage, IOnKeyDown
         _loggingService = loggingService;
         _configuration = tvConfiguration;
         _publicDirectoryProvider = publicDirectoryProvider;
+        _db = db;
 
         _appMenu = new AppMenu(MainMenu);
         _appMenu.FontSize = _configuration.AppFontSize;
@@ -252,7 +255,7 @@ public partial class DriverPage : ContentPage, IOnKeyDown
 
     public async Task ShowPage<T>() where T : Page
     {
-        await MainPage.ShowPage<T>(Navigation, _loggingService, _driver, null, _configuration, _publicDirectoryProvider);
+        await MainPage.ShowPage<T>(Navigation, _loggingService, _driver, null, _configuration, _db, _publicDirectoryProvider);
     }
 
     private void DriverPreferencesButton_Clicked(object sender, EventArgs e)

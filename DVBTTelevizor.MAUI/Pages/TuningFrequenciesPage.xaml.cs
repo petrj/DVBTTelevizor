@@ -18,8 +18,9 @@ public partial class TuningFrequenciesPage : ContentPage, ITuningPage, IOnKeyDow
     private IPublicDirectoryProvider _publicDirectoryProvider;
 
     private bool _dissapearingRegistered = false;
+    private DBStorage _dbStorage;
 
-    public TuningFrequenciesPage(ILoggingService loggingService, IDriverConnector driver, ITVConfiguration tvConfiguration, IPublicDirectoryProvider publicDirectoryProvider)
+    public TuningFrequenciesPage(ILoggingService loggingService, IDriverConnector driver, ITVConfiguration tvConfiguration, IPublicDirectoryProvider publicDirectoryProvider, DBStorage dbStorage)
     {
         InitializeComponent();
 
@@ -27,6 +28,7 @@ public partial class TuningFrequenciesPage : ContentPage, ITuningPage, IOnKeyDow
         _driver = driver;
         _configuration = tvConfiguration;
         _publicDirectoryProvider = publicDirectoryProvider;
+        _dbStorage = dbStorage;
 
         BindingContext = _tuningFrequenciesViewModel = new TuningFrequenciesViewModel(loggingService, driver, tvConfiguration, publicDirectoryProvider);
 
@@ -173,7 +175,7 @@ public partial class TuningFrequenciesPage : ContentPage, ITuningPage, IOnKeyDow
         {
             _loggingService.Debug($"TuningSelectDVBTPage NextButton_Clicked");
 
-            var page = MainPage.GetOrCreatePage<TuningProgressPage>(_loggingService, _driver, null, _configuration, _publicDirectoryProvider) as TuningProgressPage;
+            var page = MainPage.GetOrCreatePage<TuningProgressPage>(_loggingService, _driver, null, _configuration, _dbStorage, _publicDirectoryProvider) as TuningProgressPage;
 
             if (Settings != null)
             {
@@ -237,7 +239,7 @@ public partial class TuningFrequenciesPage : ContentPage, ITuningPage, IOnKeyDow
 
     private FrequencyPage GetFreqPage()
     {
-        var page = MainPage.GetOrCreatePage<FrequencyPage>(_loggingService, _driver, null, _configuration, _publicDirectoryProvider) as FrequencyPage;
+        var page = MainPage.GetOrCreatePage<FrequencyPage>(_loggingService, _driver, null, _configuration, _dbStorage, _publicDirectoryProvider) as FrequencyPage;
 
         if (!_dissapearingRegistered)
         {
