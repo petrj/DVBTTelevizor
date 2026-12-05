@@ -17,6 +17,7 @@ namespace DVBTTelevizor.TV
         protected ILoggingService _log;
 
         private readonly ConcurrentQueue<(string Key, EventItem Item)> _insertQueue = new();
+        private readonly ConcurrentQueue<Channel> _channelInsertQueue = new();
         private readonly object _flushLock = new();
         private readonly object _timerLock = new();
         private readonly Timer _flushTimer;
@@ -71,10 +72,69 @@ namespace DVBTTelevizor.TV
                 """;
 
                 cmd?.ExecuteNonQuery();
+
+                cmd?.CommandText = """
+                CREATE TABLE IF NOT EXISTS Channels (
+                    uniqueIdentifier TEXT NOT NULL PRIMARY KEY,
+                    channelType INTEGER NOT NULL,
+                    frequency INTEGER NOT NULL,
+                    programMapPID INTEGER NOT NULL,
+                    number TEXT NOT NULL,
+                    channelId TEXT,
+                    url TEXT,
+                    iconUrl TEXT,
+                    programNumber INTEGER NOT NULL,
+                    serviceType INTEGER NOT NULL,
+                    bandwidth INTEGER NOT NULL,
+                    name TEXT,
+                    providerName TEXT,
+                    nonFree INTEGER NOT NULL,
+                    position TEXT,
+                    positionDescription TEXT,
+                    selectedSubtitle TEXT,
+                    selectedAudioTrack TEXT
+                );
+                """;
+
+                cmd?.ExecuteNonQuery();
+                EnsureChannelColumns(connection);
             }
             catch (Exception ex)
             {
                 _log.Error(ex);
+            }
+        }
+
+        private static void EnsureChannelColumns(SqliteConnection? connection)
+        {
+            if (connection == null)
+            {
+                return;
+            }
+
+            var columns = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            using (var cmd = connection.CreateCommand())
+            {
+                cmd.CommandText = "PRAGMA table_info(Channels);";
+                using var reader = cmd.ExecuteReader();
+                while (reader.Read())
+                {
+                    columns.Add(reader.GetString(1));
+                }
+            }
+
+            if (!columns.Contains("selectedSubtitle"))
+            {
+                using var cmd = connection.CreateCommand();
+                cmd.CommandText = "ALTER TABLE Channels ADD COLUMN selectedSubtitle TEXT;";
+                cmd.ExecuteNonQuery();
+            }
+
+            if (!columns.Contains("selectedAudioTrack"))
+            {
+                using var cmd = connection.CreateCommand();
+                cmd.CommandText = "ALTER TABLE Channels ADD COLUMN selectedAudioTrack TEXT;";
+                cmd.ExecuteNonQuery();
             }
         }
 
@@ -148,11 +208,11 @@ namespace DVBTTelevizor.TV
         }
 
         /// <summary>
-        /// Immediately flushes all queued event items to the database in a single transaction.
+        /// Immediately flushes all queued events and channels to the database.
         /// </summary>
         public void Flush()
         {
-            if (_insertQueue.IsEmpty)
+            if (_insertQueue.IsEmpty && _channelInsertQueue.IsEmpty)
             {
                 return;
             }
@@ -161,24 +221,291 @@ namespace DVBTTelevizor.TV
             {
                 try
                 {
-                    var batch = new List<(string Key, EventItem Item)>();
+                    var eventBatch = new List<(string Key, EventItem Item)>();
                     while (_insertQueue.TryDequeue(out var entry))
                     {
-                        batch.Add(entry);
+                        eventBatch.Add(entry);
                     }
 
-                    if (batch.Count == 0)
+                    var channelBatch = new List<Channel>();
+                    while (_channelInsertQueue.TryDequeue(out var channel))
                     {
-                        return;
+                        channelBatch.Add(channel);
                     }
 
-                    InsertBatch(batch);
+                    if (eventBatch.Count > 0)
+                    {
+                        try
+                        {
+                            InsertBatch(eventBatch);
+                        }
+                        catch (Exception ex)
+                        {
+                            _log.Error(ex);
+                        }
+                    }
+
+                    if (channelBatch.Count > 0)
+                    {
+                        try
+                        {
+                            InsertChannelsBatch(channelBatch);
+                        }
+                        catch (Exception ex)
+                        {
+                            _log.Error(ex);
+                        }
+                    }
                 }
                 catch (Exception ex)
                 {
                     _log.Error(ex);
                 }
             }
+        }
+
+        public void AddChannel(Channel channel)
+        {
+            AddChannels(new[] { channel });
+        }
+
+        public void AddChannels(IEnumerable<Channel> channels)
+        {
+            try
+            {
+                ArgumentNullException.ThrowIfNull(channels);
+
+                if (_disposed)
+                {
+                    return;
+                }
+
+                var batch = new List<Channel>();
+                foreach (var channel in channels)
+                {
+                    ArgumentNullException.ThrowIfNull(channel);
+                    batch.Add(channel.Clone());
+                }
+
+                if (batch.Count == 0)
+                {
+                    return;
+                }
+
+                foreach (var channel in batch)
+                {
+                    _channelInsertQueue.Enqueue(channel);
+                }
+
+                ScheduleFlush();
+            }
+            catch (Exception ex)
+            {
+                _log.Error(ex);
+            }
+        }
+
+        public void UpdateChannels(List<Channel> channels)
+        {
+            try
+            {
+                ArgumentNullException.ThrowIfNull(channels);
+
+                var batch = new List<Channel>(channels.Count);
+                foreach (var channel in channels)
+                {
+                    ArgumentNullException.ThrowIfNull(channel);
+                    batch.Add(channel.Clone());
+                }
+
+                lock (_flushLock)
+                {
+                    Flush();
+
+                    using var connection = OpenConnection();
+                    if (connection == null)
+                    {
+                        return;
+                    }
+
+                    using var transaction = connection.BeginTransaction();
+
+                    using (var tempTableCmd = connection.CreateCommand())
+                    {
+                        tempTableCmd.Transaction = transaction;
+                        tempTableCmd.CommandText = """
+                            CREATE TEMP TABLE IF NOT EXISTS ChannelsToKeep (
+                                uniqueIdentifier TEXT NOT NULL PRIMARY KEY
+                            );
+                            DELETE FROM ChannelsToKeep;
+                            """;
+                        tempTableCmd.ExecuteNonQuery();
+                    }
+
+                    using var identifiersCmd = connection.CreateCommand();
+                    identifiersCmd.Transaction = transaction;
+                    identifiersCmd.CommandText = """
+                        INSERT OR IGNORE INTO ChannelsToKeep (uniqueIdentifier)
+                        VALUES ($uniqueIdentifier);
+                        """;
+                    var identifierParam = identifiersCmd.Parameters.Add("$uniqueIdentifier", SqliteType.Text);
+                    identifiersCmd.Prepare();
+
+                    using var upsertCmd = connection.CreateCommand();
+                    upsertCmd.Transaction = transaction;
+                    upsertCmd.CommandText = """
+                        INSERT INTO Channels (
+                            uniqueIdentifier,
+                            channelType, frequency, programMapPID, number, channelId, url, iconUrl,
+                            programNumber, serviceType, bandwidth, name, providerName, nonFree,
+                            position, positionDescription, selectedSubtitle, selectedAudioTrack)
+                        VALUES (
+                            $uniqueIdentifier, $channelType, $frequency, $programMapPID, $number, $channelId, $url, $iconUrl,
+                            $programNumber, $serviceType, $bandwidth, $name, $providerName, $nonFree,
+                            $position, $positionDescription, $selectedSubtitle, $selectedAudioTrack)
+                        ON CONFLICT(uniqueIdentifier) DO UPDATE SET
+                            channelType = excluded.channelType,
+                            frequency = excluded.frequency,
+                            programMapPID = excluded.programMapPID,
+                            number = excluded.number,
+                            channelId = excluded.channelId,
+                            url = excluded.url,
+                            iconUrl = excluded.iconUrl,
+                            programNumber = excluded.programNumber,
+                            serviceType = excluded.serviceType,
+                            bandwidth = excluded.bandwidth,
+                            name = excluded.name,
+                            providerName = excluded.providerName,
+                            nonFree = excluded.nonFree,
+                            position = excluded.position,
+                            positionDescription = excluded.positionDescription,
+                            selectedSubtitle = excluded.selectedSubtitle,
+                            selectedAudioTrack = excluded.selectedAudioTrack;
+                        """;
+                    var uniqueIdentifierParam = upsertCmd.Parameters.Add("$uniqueIdentifier", SqliteType.Text);
+                    var channelTypeParam = upsertCmd.Parameters.Add("$channelType", SqliteType.Integer);
+                    var frequencyParam = upsertCmd.Parameters.Add("$frequency", SqliteType.Integer);
+                    var programMapPIDParam = upsertCmd.Parameters.Add("$programMapPID", SqliteType.Integer);
+                    var numberParam = upsertCmd.Parameters.Add("$number", SqliteType.Text);
+                    var channelIdParam = upsertCmd.Parameters.Add("$channelId", SqliteType.Text);
+                    var urlParam = upsertCmd.Parameters.Add("$url", SqliteType.Text);
+                    var iconUrlParam = upsertCmd.Parameters.Add("$iconUrl", SqliteType.Text);
+                    var programNumberParam = upsertCmd.Parameters.Add("$programNumber", SqliteType.Integer);
+                    var serviceTypeParam = upsertCmd.Parameters.Add("$serviceType", SqliteType.Integer);
+                    var bandwidthParam = upsertCmd.Parameters.Add("$bandwidth", SqliteType.Integer);
+                    var nameParam = upsertCmd.Parameters.Add("$name", SqliteType.Text);
+                    var providerNameParam = upsertCmd.Parameters.Add("$providerName", SqliteType.Text);
+                    var nonFreeParam = upsertCmd.Parameters.Add("$nonFree", SqliteType.Integer);
+                    var positionParam = upsertCmd.Parameters.Add("$position", SqliteType.Text);
+                    var positionDescriptionParam = upsertCmd.Parameters.Add("$positionDescription", SqliteType.Text);
+                    var selectedSubtitleParam = upsertCmd.Parameters.Add("$selectedSubtitle", SqliteType.Text);
+                    var selectedAudioTrackParam = upsertCmd.Parameters.Add("$selectedAudioTrack", SqliteType.Text);
+                    upsertCmd.Prepare();
+
+                    foreach (var channel in batch)
+                    {
+                        var uniqueIdentifier = channel.UniqueIdentifier;
+                        identifierParam.Value = uniqueIdentifier;
+                        identifiersCmd.ExecuteNonQuery();
+
+                        uniqueIdentifierParam.Value = uniqueIdentifier;
+                        channelTypeParam.Value = (int)channel.ChannelType;
+                        frequencyParam.Value = channel.Frequency;
+                        programMapPIDParam.Value = channel.ProgramMapPID;
+                        numberParam.Value = channel.Number;
+                        channelIdParam.Value = (object?)channel.ChannelId ?? DBNull.Value;
+                        urlParam.Value = (object?)channel.Url ?? DBNull.Value;
+                        iconUrlParam.Value = (object?)channel.IconUrl ?? DBNull.Value;
+                        programNumberParam.Value = channel.ProgramNumber;
+                        serviceTypeParam.Value = (int)channel.Type;
+                        bandwidthParam.Value = channel.Bandwdith;
+                        nameParam.Value = (object?)channel.Name ?? DBNull.Value;
+                        providerNameParam.Value = (object?)channel.ProviderName ?? DBNull.Value;
+                        nonFreeParam.Value = channel.NonFree ? 1 : 0;
+                        positionParam.Value = (object?)channel.Position ?? DBNull.Value;
+                        positionDescriptionParam.Value = (object?)channel.PositionDescription ?? DBNull.Value;
+                        selectedSubtitleParam.Value = (object?)channel.SelectedSubtitle ?? DBNull.Value;
+                        selectedAudioTrackParam.Value = (object?)channel.SelectedAudioTrack ?? DBNull.Value;
+                        upsertCmd.ExecuteNonQuery();
+                    }
+
+                    using (var deleteCmd = connection.CreateCommand())
+                    {
+                        deleteCmd.Transaction = transaction;
+                        deleteCmd.CommandText = """
+                            DELETE FROM Channels
+                            WHERE NOT EXISTS (
+                                SELECT 1
+                                FROM ChannelsToKeep
+                                WHERE ChannelsToKeep.uniqueIdentifier = Channels.uniqueIdentifier
+                            );
+                            """;
+                        deleteCmd.ExecuteNonQuery();
+                    }
+
+                    transaction.Commit();
+                }
+            }
+            catch (Exception ex)
+            {
+                _log.Error(ex);
+            }
+        }
+
+        public List<Channel> GetChannels()
+        {
+            var result = new List<Channel>();
+
+            try
+            {
+                Flush();
+
+                using var connection = OpenConnection();
+                if (connection == null)
+                {
+                    return result;
+                }
+
+                using var cmd = connection.CreateCommand();
+                cmd.CommandText = """
+                    SELECT channelType, frequency, programMapPID, number, channelId, url, iconUrl,
+                           programNumber, serviceType, bandwidth, name, providerName, nonFree,
+                           position, positionDescription, selectedSubtitle, selectedAudioTrack
+                    FROM Channels
+                    ORDER BY frequency, programMapPID;
+                    """;
+
+                using var reader = cmd.ExecuteReader();
+                while (reader.Read())
+                {
+                    result.Add(new Channel
+                    {
+                        ChannelType = (ChannelTypeEnum)reader.GetInt32(0),
+                        Frequency = reader.GetInt64(1),
+                        ProgramMapPID = reader.GetInt64(2),
+                        Number = reader.GetString(3),
+                        ChannelId = reader.IsDBNull(4) ? null : reader.GetString(4),
+                        Url = reader.IsDBNull(5) ? null : reader.GetString(5),
+                        IconUrl = reader.IsDBNull(6) ? null : reader.GetString(6),
+                        ProgramNumber = reader.GetInt64(7),
+                        Type = (ServiceTypeEnum)reader.GetInt32(8),
+                        Bandwdith = reader.GetInt64(9),
+                        Name = reader.IsDBNull(10) ? null : reader.GetString(10),
+                        ProviderName = reader.IsDBNull(11) ? null : reader.GetString(11),
+                        NonFree = reader.GetInt32(12) != 0,
+                        Position = reader.IsDBNull(13) ? null : reader.GetString(13),
+                        PositionDescription = reader.IsDBNull(14) ? null : reader.GetString(14),
+                        SelectedSubtitle = reader.IsDBNull(15) ? null : reader.GetString(15),
+                        SelectedAudioTrack = reader.IsDBNull(16) ? null : reader.GetString(16)
+                    });
+                }
+            }
+            catch (Exception ex)
+            {
+                _log.Error(ex);
+            }
+
+            return result;
         }
 
         public void AddChannelPIDs(string key, List<long> PIDs)
@@ -670,6 +997,78 @@ namespace DVBTTelevizor.TV
                 {
                     _log.Error(ex);
                 }
+            }
+
+            transaction.Commit();
+        }
+
+        private void InsertChannelsBatch(List<Channel> batch)
+        {
+            using var connection = OpenConnection();
+            if (connection == null)
+            {
+                return;
+            }
+
+            _log.Debug($"[DBStorage] Bulk inserting {batch.Count} channels");
+
+            using var transaction = connection.BeginTransaction();
+            using var cmd = connection.CreateCommand();
+            cmd.Transaction = transaction;
+            cmd.CommandText = """
+                INSERT OR IGNORE INTO Channels (
+                    uniqueIdentifier,
+                    channelType, frequency, programMapPID, number, channelId, url, iconUrl,
+                    programNumber, serviceType, bandwidth, name, providerName, nonFree,
+                    position, positionDescription, selectedSubtitle, selectedAudioTrack)
+                VALUES (
+                    $uniqueIdentifier, $channelType, $frequency, $programMapPID, $number, $channelId, $url, $iconUrl,
+                    $programNumber, $serviceType, $bandwidth, $name, $providerName, $nonFree,
+                    $position, $positionDescription, $selectedSubtitle, $selectedAudioTrack);
+                """;
+
+            var uniqueIdentifierParam = cmd.Parameters.Add("$uniqueIdentifier", SqliteType.Text);
+            var channelTypeParam = cmd.Parameters.Add("$channelType", SqliteType.Integer);
+            var frequencyParam = cmd.Parameters.Add("$frequency", SqliteType.Integer);
+            var programMapPIDParam = cmd.Parameters.Add("$programMapPID", SqliteType.Integer);
+            var numberParam = cmd.Parameters.Add("$number", SqliteType.Text);
+            var channelIdParam = cmd.Parameters.Add("$channelId", SqliteType.Text);
+            var urlParam = cmd.Parameters.Add("$url", SqliteType.Text);
+            var iconUrlParam = cmd.Parameters.Add("$iconUrl", SqliteType.Text);
+            var programNumberParam = cmd.Parameters.Add("$programNumber", SqliteType.Integer);
+            var serviceTypeParam = cmd.Parameters.Add("$serviceType", SqliteType.Integer);
+            var bandwidthParam = cmd.Parameters.Add("$bandwidth", SqliteType.Integer);
+            var nameParam = cmd.Parameters.Add("$name", SqliteType.Text);
+            var providerNameParam = cmd.Parameters.Add("$providerName", SqliteType.Text);
+            var nonFreeParam = cmd.Parameters.Add("$nonFree", SqliteType.Integer);
+            var positionParam = cmd.Parameters.Add("$position", SqliteType.Text);
+            var positionDescriptionParam = cmd.Parameters.Add("$positionDescription", SqliteType.Text);
+            var selectedSubtitleParam = cmd.Parameters.Add("$selectedSubtitle", SqliteType.Text);
+            var selectedAudioTrackParam = cmd.Parameters.Add("$selectedAudioTrack", SqliteType.Text);
+            cmd.Prepare();
+
+            foreach (var channel in batch)
+            {
+                uniqueIdentifierParam.Value = channel.UniqueIdentifier;
+                channelTypeParam.Value = (int)channel.ChannelType;
+                frequencyParam.Value = channel.Frequency;
+                programMapPIDParam.Value = channel.ProgramMapPID;
+                numberParam.Value = channel.Number;
+                channelIdParam.Value = (object?)channel.ChannelId ?? DBNull.Value;
+                urlParam.Value = (object?)channel.Url ?? DBNull.Value;
+                iconUrlParam.Value = (object?)channel.IconUrl ?? DBNull.Value;
+                programNumberParam.Value = channel.ProgramNumber;
+                serviceTypeParam.Value = (int)channel.Type;
+                bandwidthParam.Value = channel.Bandwdith;
+                nameParam.Value = (object?)channel.Name ?? DBNull.Value;
+                providerNameParam.Value = (object?)channel.ProviderName ?? DBNull.Value;
+                nonFreeParam.Value = channel.NonFree ? 1 : 0;
+                positionParam.Value = (object?)channel.Position ?? DBNull.Value;
+                positionDescriptionParam.Value = (object?)channel.PositionDescription ?? DBNull.Value;
+                selectedSubtitleParam.Value = (object?)channel.SelectedSubtitle ?? DBNull.Value;
+                selectedAudioTrackParam.Value = (object?)channel.SelectedAudioTrack ?? DBNull.Value;
+
+                cmd.ExecuteNonQuery();
             }
 
             transaction.Commit();

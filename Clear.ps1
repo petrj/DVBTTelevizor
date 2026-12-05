@@ -4,8 +4,6 @@ cd $PSScriptRoot
 
 #dotnet clean C:\DVBTTelevizor\DVBTTelevizor.MAUI\
 
-
-
 foreach ($folder in `
     @(
     "DVBTTelevizor.Driver\bin",
