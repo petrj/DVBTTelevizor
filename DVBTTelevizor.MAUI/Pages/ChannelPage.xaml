@@ -146,7 +146,7 @@
 
                     <BoxView x:Name="FavoriteBoxView" Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="2" BackgroundColor="Transparent" Margin="-5,-5,-5,-5"/>
 
-                    <Label Grid.Row="0" Grid.Column="0"  Margin="10,0,10,0" Text="{local:LngXamlExt Input='Favorite'}" Style="{DynamicResource CaptionStyle}" FontSize="{Binding FontSizeForCaption}"  />
+                    <Label Grid.Row="0" Grid.Column="0"  Margin="0,0,10,0" Text="{local:LngXamlExt Input='Favorite'}" Style="{DynamicResource CaptionStyle}" FontSize="{Binding FontSizeForCaption}"  />
                     <Switch Grid.Row="0" Grid.Column="1" x:Name="FavoriteSwitch"  IsToggled="{Binding Channel.Favourite, Mode=TwoWay}" Style="{StaticResource CommonSwitchTextStyle}"/>
                 </Grid>
 
