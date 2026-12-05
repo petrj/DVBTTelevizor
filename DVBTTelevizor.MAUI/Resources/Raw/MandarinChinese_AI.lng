@@ -304,3 +304,7 @@ Pairing failed=配对失败
 Resolution=分辨率
 Unpair device=取消设备配对
 Are you sure to unpair the device?=确定要取消设备配对吗？
+Favorite=收藏
+DVB ID=DVB 标识
+Show only favourite channels=仅显示收藏频道
+EPG=EPG

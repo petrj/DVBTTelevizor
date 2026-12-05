@@ -304,3 +304,7 @@ Pairing failed=Η σύζευξη απέτυχε
 Resolution=Ανάλυση
 Unpair device=Κατάργηση σύζευξης συσκευής
 Are you sure to unpair the device?=Είστε βέβαιοι ότι θέλετε να καταργήσετε τη σύζευξη της συσκευής;
+Favorite=Αγαπημένο
+DVB ID=Αναγνωριστικό DVB
+Show only favourite channels=Εμφάνιση μόνο αγαπημένων καναλιών
+EPG=EPG

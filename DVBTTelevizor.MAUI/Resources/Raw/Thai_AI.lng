@@ -304,3 +304,7 @@ Pairing failed=จับคู่ไม่สำเร็จ
 Resolution=ความละเอียด
 Unpair device=ยกเลิกการจับคู่อุปกรณ์
 Are you sure to unpair the device?=คุณแน่ใจหรือไม่ว่าต้องการยกเลิกการจับคู่อุปกรณ์?
+Favorite=รายการโปรด
+DVB ID=รหัส DVB
+Show only favourite channels=แสดงเฉพาะช่องรายการโปรด
+EPG=EPG

@@ -304,3 +304,7 @@ Pairing failed=Не удалось выполнить сопряжение
 Resolution=Разрешение
 Unpair device=Отменить сопряжение устройства
 Are you sure to unpair the device?=Вы действительно хотите отменить сопряжение устройства?
+Favorite=Избранное
+DVB ID=Идентификатор DVB
+Show only favourite channels=Показывать только избранные каналы
+EPG=EPG

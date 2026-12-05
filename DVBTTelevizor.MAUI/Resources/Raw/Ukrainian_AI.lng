@@ -304,3 +304,7 @@ Pairing failed=Не вдалося виконати з’єднання
 Resolution=Роздільна здатність
 Unpair device=Скасувати з’єднання з пристроєм
 Are you sure to unpair the device?=Ви впевнені, що хочете скасувати з’єднання з пристроєм?
+Favorite=Улюблене
+DVB ID=Ідентифікатор DVB
+Show only favourite channels=Показувати лише улюблені канали
+EPG=EPG

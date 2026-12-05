@@ -304,3 +304,7 @@ Pairing failed=ペアリングに失敗しました
 Resolution=解像度
 Unpair device=デバイスのペアリングを解除
 Are you sure to unpair the device?=デバイスのペアリングを解除してもよろしいですか？
+Favorite=お気に入り
+DVB ID=DVB識別子
+Show only favourite channels=お気に入りチャンネルのみ表示
+EPG=EPG
