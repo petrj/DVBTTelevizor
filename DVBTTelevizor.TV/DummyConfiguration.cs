@@ -10,9 +10,10 @@ namespace DVBTTelevizor.TV
 {
     public class DummyConfiguration : ITVConfiguration
     {
-        public bool UpdatedTo2026 { get; set; } = false;
-        public bool UpdatedTo2026_rev2 { get; set; } = false;
-        public bool UpdatedTo2026_rev3 { get; set; } = false;
+        public bool UpdatedTo2026 { get; set; } = true;
+        public bool UpdatedTo2026_rev2 { get; set; } = true;
+        public bool UpdatedTo2026_rev3 { get; set; } = true;
+        public bool UpdatedTo2026_rev4 { get; set; } = true;
         public bool RTLSDREnabled { get; set; } = false;
         public bool ShowOnlyFavouriteChannels { get; set; } = false;
 

@@ -881,6 +881,18 @@ namespace DVBTTelevizor
             }
         }
 
+        public bool UpdatedTo2026_rev4
+        {
+            get
+            {
+                return GetPersistingSettingValue<bool>("UpdatedTo2026_rev4");
+            }
+            set
+            {
+                SavePersistingSettingValue<bool>("UpdatedTo2026_rev4", value);
+            }
+        }
+
         public bool RTLSDREnabled
         {
             get
