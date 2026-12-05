@@ -110,6 +110,22 @@
 
                 <StackLayout Margin="0,0,0,10">
 
+                    <Grid Margin="30,10,10,30">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="*" />
+                        </Grid.RowDefinitions>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="70*" />
+                            <ColumnDefinition Width="30*" />
+                        </Grid.ColumnDefinitions>
+
+                        <BoxView x:Name="ShowFavouriteChannelsBoxView" Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="2" BackgroundColor="Transparent" Margin="-5,-5,-5,-5"/>
+
+                        <Label  Grid.Row="0" Grid.Column="0" Text="{local:LngXamlExt Input='Show only favourite channels'}" Style="{DynamicResource LabelStyle}" FontSize="{Binding FontSizeForLabel}" />
+                        <BoxView Grid.Row="0" Grid.Column="1" Style="{StaticResource BoxViewStyle}"/>
+                        <Switch Grid.Row="0" Grid.Column="1" x:Name="ShowFavouriteChannelsSwitch"  IsToggled="{Binding Config.ShowOnlyFavouriteChannels, Mode=TwoWay}" Style="{DynamicResource SwitchStyle}" />
+                    </Grid>
+
                     <Grid Margin="30,10,10,0">
                         <Grid.RowDefinitions>
                             <RowDefinition Height="*" />

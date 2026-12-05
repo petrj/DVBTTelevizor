@@ -295,6 +295,18 @@ namespace DVBTTelevizor
             }
         }
 
+        public bool ShowOnlyFavouriteChannels
+        {
+            get
+            {
+                return GetPersistingSettingValue<bool>("ShowOnlyFavouriteChannels", false);
+            }
+            set
+            {
+                SavePersistingSettingValue<bool>("ShowOnlyFavouriteChannels", value);
+            }
+        }
+
         public bool TuneDVBTEnabled
         {
             get

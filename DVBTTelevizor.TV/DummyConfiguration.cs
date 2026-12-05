@@ -14,6 +14,7 @@ namespace DVBTTelevizor.TV
         public bool UpdatedTo2026_rev2 { get; set; } = false;
         public bool UpdatedTo2026_rev3 { get; set; } = false;
         public bool RTLSDREnabled { get; set; } = false;
+        public bool ShowOnlyFavouriteChannels { get; set; } = false;
 
         public string ConfigDirectory { get; set; } = String.Empty;
         public string LastSelectedChannelUniqueIdentifier { get; set; } = String.Empty;

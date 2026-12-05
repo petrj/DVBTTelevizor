@@ -987,5 +987,17 @@ namespace DVBTTelevizor.MAUI
                 SavePersistingSettingValue<string>("RemoteVLCPassword", value);
             }
         }
+
+        public bool ShowOnlyFavouriteChannels
+        {
+            get
+            {
+                return GetPersistingSettingValue<bool>("ShowOnlyFavouriteChannels", false);
+            }
+            set
+            {
+                SavePersistingSettingValue<bool>("ShowOnlyFavouriteChannels", value);
+            }
+        }
     }
 }

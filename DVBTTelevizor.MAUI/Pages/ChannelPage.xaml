@@ -53,6 +53,15 @@
                 <Setter Property="Color" Value="Gray"/>
             </Style>
 
+            <Style x:Key="CommonSwitchTextStyle" TargetType="Switch">
+                <Setter Property="HorizontalOptions" Value="End"/>
+                <Setter Property="BackgroundColor" Value="Transparent"/>
+                <Setter Property="Margin" Value="0,0,20,0"/>
+                <Setter Property="FlowDirection" Value="LeftToRight"/>
+                <Setter Property="ThumbColor" Value="Blue"/>
+                <Setter Property="OnColor" Value="CornflowerBlue"/>
+            </Style>
+
         </ResourceDictionary>
     </ContentPage.Resources>
 
@@ -122,7 +131,23 @@
 
                     <Button x:Name="ButtonUp" Grid.Row="0" Grid.Column="0" Text="{local:LngXamlExt Input='Move up'}" Style="{DynamicResource ButtonStyle}" FontSize="{Binding FontSizeForCaption}"  Clicked="ButtonUp_Clicked"/>
                     <Button x:Name="ButtonDown" Grid.Row="0" Grid.Column="1" Text="{local:LngXamlExt Input='Move down'}" Style="{DynamicResource ButtonStyle}" FontSize="{Binding FontSizeForCaption}" Clicked="ButtonDown_Clicked" />
+                </Grid>
 
+                <BoxView Style="{DynamicResource SeparatorBoxViewStyle}" ></BoxView>
+
+                <Grid RowSpacing="0" Margin="10,10,10,10">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="50*" />
+                        <ColumnDefinition Width="50*" />
+                    </Grid.ColumnDefinitions>
+
+                    <BoxView x:Name="FavoriteBoxView" Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="2" BackgroundColor="Transparent" Margin="-5,-5,-5,-5"/>
+
+                    <Label Grid.Row="0" Grid.Column="0"  Margin="10,0,10,0" Text="{local:LngXamlExt Input='Favorite'}" Style="{DynamicResource CaptionStyle}" FontSize="{Binding FontSizeForCaption}"  />
+                    <Switch Grid.Row="0" Grid.Column="1" x:Name="FavoriteSwitch"  IsToggled="{Binding Channel.Favourite, Mode=TwoWay}" Style="{StaticResource CommonSwitchTextStyle}"/>
                 </Grid>
 
                 <BoxView Style="{DynamicResource SeparatorBoxViewStyle}" ></BoxView>

@@ -37,6 +37,8 @@ namespace DVBTTelevizor
         public bool ShowRadioChannels { get; set; }
         public bool ShowOtherChannels { get; set; }
 
+        public bool ShowOnlyFavouriteChannels { get; set; }
+
         public bool AllowRemoteAccessService { get; set; }
         public string RemoteAccessServiceIP { get; set; }
         public int RemoteAccessServicePort { get; set; }

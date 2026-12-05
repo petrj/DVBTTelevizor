@@ -92,7 +92,8 @@ namespace DVBTTelevizor.TV
                     position TEXT,
                     positionDescription TEXT,
                     selectedSubtitle TEXT,
-                    selectedAudioTrack TEXT
+                    selectedAudioTrack TEXT,
+                    favourite INTEGER NOT NULL DEFAULT 0
                 );
                 """;
 
@@ -134,6 +135,13 @@ namespace DVBTTelevizor.TV
             {
                 using var cmd = connection.CreateCommand();
                 cmd.CommandText = "ALTER TABLE Channels ADD COLUMN selectedAudioTrack TEXT;";
+                cmd.ExecuteNonQuery();
+            }
+
+            if (!columns.Contains("favourite"))
+            {
+                using var cmd = connection.CreateCommand();
+                cmd.CommandText = "ALTER TABLE Channels ADD COLUMN favourite INTEGER NOT NULL DEFAULT 0;";
                 cmd.ExecuteNonQuery();
             }
         }
@@ -358,11 +366,11 @@ namespace DVBTTelevizor.TV
                             uniqueIdentifier,
                             channelType, frequency, programMapPID, number, channelId, url, iconUrl,
                             programNumber, serviceType, bandwidth, name, providerName, nonFree,
-                            position, positionDescription, selectedSubtitle, selectedAudioTrack)
+                            position, positionDescription, selectedSubtitle, selectedAudioTrack, favourite)
                         VALUES (
                             $uniqueIdentifier, $channelType, $frequency, $programMapPID, $number, $channelId, $url, $iconUrl,
                             $programNumber, $serviceType, $bandwidth, $name, $providerName, $nonFree,
-                            $position, $positionDescription, $selectedSubtitle, $selectedAudioTrack)
+                            $position, $positionDescription, $selectedSubtitle, $selectedAudioTrack, $favourite)
                         ON CONFLICT(uniqueIdentifier) DO UPDATE SET
                             channelType = excluded.channelType,
                             frequency = excluded.frequency,
@@ -380,7 +388,8 @@ namespace DVBTTelevizor.TV
                             position = excluded.position,
                             positionDescription = excluded.positionDescription,
                             selectedSubtitle = excluded.selectedSubtitle,
-                            selectedAudioTrack = excluded.selectedAudioTrack;
+                            selectedAudioTrack = excluded.selectedAudioTrack,
+                            favourite = excluded.favourite;
                         """;
                     var uniqueIdentifierParam = upsertCmd.Parameters.Add("$uniqueIdentifier", SqliteType.Text);
                     var channelTypeParam = upsertCmd.Parameters.Add("$channelType", SqliteType.Integer);
@@ -400,6 +409,7 @@ namespace DVBTTelevizor.TV
                     var positionDescriptionParam = upsertCmd.Parameters.Add("$positionDescription", SqliteType.Text);
                     var selectedSubtitleParam = upsertCmd.Parameters.Add("$selectedSubtitle", SqliteType.Text);
                     var selectedAudioTrackParam = upsertCmd.Parameters.Add("$selectedAudioTrack", SqliteType.Text);
+                    var favouriteParam = upsertCmd.Parameters.Add("$favourite", SqliteType.Integer);
                     upsertCmd.Prepare();
 
                     foreach (var channel in batch)
@@ -426,6 +436,7 @@ namespace DVBTTelevizor.TV
                         positionDescriptionParam.Value = (object?)channel.PositionDescription ?? DBNull.Value;
                         selectedSubtitleParam.Value = (object?)channel.SelectedSubtitle ?? DBNull.Value;
                         selectedAudioTrackParam.Value = (object?)channel.SelectedAudioTrack ?? DBNull.Value;
+                        favouriteParam.Value = channel.Favourite ? 1 : 0;
                         upsertCmd.ExecuteNonQuery();
                     }
 
@@ -470,7 +481,7 @@ namespace DVBTTelevizor.TV
                 cmd.CommandText = """
                     SELECT channelType, frequency, programMapPID, number, channelId, url, iconUrl,
                            programNumber, serviceType, bandwidth, name, providerName, nonFree,
-                           position, positionDescription, selectedSubtitle, selectedAudioTrack
+                           position, positionDescription, selectedSubtitle, selectedAudioTrack, favourite
                     FROM Channels
                     ORDER BY frequency, programMapPID;
                     """;
@@ -496,7 +507,8 @@ namespace DVBTTelevizor.TV
                         Position = reader.IsDBNull(13) ? null : reader.GetString(13),
                         PositionDescription = reader.IsDBNull(14) ? null : reader.GetString(14),
                         SelectedSubtitle = reader.IsDBNull(15) ? null : reader.GetString(15),
-                        SelectedAudioTrack = reader.IsDBNull(16) ? null : reader.GetString(16)
+                        SelectedAudioTrack = reader.IsDBNull(16) ? null : reader.GetString(16),
+                        Favourite = reader.GetInt32(17) != 0
                     });
                 }
             }
@@ -1020,11 +1032,11 @@ namespace DVBTTelevizor.TV
                     uniqueIdentifier,
                     channelType, frequency, programMapPID, number, channelId, url, iconUrl,
                     programNumber, serviceType, bandwidth, name, providerName, nonFree,
-                    position, positionDescription, selectedSubtitle, selectedAudioTrack)
+                    position, positionDescription, selectedSubtitle, selectedAudioTrack, favourite)
                 VALUES (
                     $uniqueIdentifier, $channelType, $frequency, $programMapPID, $number, $channelId, $url, $iconUrl,
                     $programNumber, $serviceType, $bandwidth, $name, $providerName, $nonFree,
-                    $position, $positionDescription, $selectedSubtitle, $selectedAudioTrack);
+                    $position, $positionDescription, $selectedSubtitle, $selectedAudioTrack, $favourite);
                 """;
 
             var uniqueIdentifierParam = cmd.Parameters.Add("$uniqueIdentifier", SqliteType.Text);
@@ -1045,6 +1057,7 @@ namespace DVBTTelevizor.TV
             var positionDescriptionParam = cmd.Parameters.Add("$positionDescription", SqliteType.Text);
             var selectedSubtitleParam = cmd.Parameters.Add("$selectedSubtitle", SqliteType.Text);
             var selectedAudioTrackParam = cmd.Parameters.Add("$selectedAudioTrack", SqliteType.Text);
+            var favouriteParam = cmd.Parameters.Add("$favourite", SqliteType.Integer);
             cmd.Prepare();
 
             foreach (var channel in batch)
@@ -1067,6 +1080,7 @@ namespace DVBTTelevizor.TV
                 positionDescriptionParam.Value = (object?)channel.PositionDescription ?? DBNull.Value;
                 selectedSubtitleParam.Value = (object?)channel.SelectedSubtitle ?? DBNull.Value;
                 selectedAudioTrackParam.Value = (object?)channel.SelectedAudioTrack ?? DBNull.Value;
+                favouriteParam.Value = channel.Favourite ? 1 : 0;
 
                 cmd.ExecuteNonQuery();
             }

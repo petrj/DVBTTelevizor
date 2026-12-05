@@ -54,6 +54,8 @@ namespace DVBTTelevizor
         public string? Position { get; set; } = null;
         public string? PositionDescription { get; set; } = null;
 
+        public bool Favourite { get; set; } = false;
+
         private bool _recording = false;
 
         public bool IsVideoAvailable()
@@ -190,6 +192,14 @@ namespace DVBTTelevizor
             get
             {
                 return NonFree ? "lock.png" : "empty.png";
+            }
+        }
+
+        public string FavIcon
+        {
+            get
+            {
+                return Favourite ? "fav.png" : "empty.png";
             }
         }
 
@@ -478,6 +488,7 @@ namespace DVBTTelevizor
             OnPropertyChanged(nameof(CurrentEPGEventTime));
             OnPropertyChanged(nameof(CurrentEPGEventProgress));
             OnPropertyChanged(nameof(ProviderNameAndFrequencyShortLabel));
+            OnPropertyChanged(nameof(FavIcon));
         }
 
         public string Icon
@@ -597,6 +608,7 @@ namespace DVBTTelevizor
 
             channel.Position = Position;
             channel.PositionDescription = PositionDescription;
+            channel.Favourite = Favourite;
 
             return channel;
         }

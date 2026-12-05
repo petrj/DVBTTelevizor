@@ -891,6 +891,9 @@ namespace DVBTTelevizor.MAUI
                 foreach (var channel in channels)
                 {
                     // apply filter:
+                    if (_configuration.ShowOnlyFavouriteChannels && !channel.Favourite)
+                        continue;
+
                     if (!_configuration.ShowTVChannels && channel.ServiceType == DVBTDriverServiceType.TV)
                         continue;
 

@@ -26,6 +26,8 @@ public partial class ChannelPage : ContentPage, IOnKeyDown
     private List<MenuItem> _menuItems = new List<MenuItem>();
     private KeyboardFocusableItemList _focusItems;
 
+    private bool _saveChannelsDisabled = false;
+
     public ChannelPage(ILoggingService loggingService, IDriverConnector driver, ITVConfiguration tvConfiguration, IPublicDirectoryProvider publicDirectoryProvider, DBStorage db)
     {
         InitializeComponent();
@@ -35,6 +37,8 @@ public partial class ChannelPage : ContentPage, IOnKeyDown
         _db = db;
 
         BindingContext = _channelPageViewModel = new ChannelPageViewModel(loggingService, driver, tvConfiguration, publicDirectoryProvider);
+
+        FavoriteSwitch.Toggled += FavoriteSwitch_Toggled;
 
         EntryName.Focused += delegate
         {
@@ -356,8 +360,12 @@ public partial class ChannelPage : ContentPage, IOnKeyDown
             if (_channelPageViewModel == null)
                 return;
 
+              _saveChannelsDisabled = true;
+
             _channelPageViewModel.Channel = value;
             UpdateTitle();
+
+            _saveChannelsDisabled = false;
         }
     }
 
@@ -416,6 +424,7 @@ public partial class ChannelPage : ContentPage, IOnKeyDown
             .AddItem(KeyboardFocusableItem.CreateFrom("Number", new List<View>() { NumberBoxView, EntryNumber }))
             .AddItem(KeyboardFocusableItem.CreateFrom("Up", new List<View>() { ButtonUp }))
             .AddItem(KeyboardFocusableItem.CreateFrom("Down", new List<View>() { ButtonDown }))
+            .AddItem(KeyboardFocusableItem.CreateFrom("Favorite", new List<View>() { FavoriteSwitch }))
             .AddItem(KeyboardFocusableItem.CreateFrom("MapPID", new List<View>() { MapPIDBoxView }))
             .AddItem(KeyboardFocusableItem.CreateFrom("Position", new List<View>() { PositionBoxView }))
             .AddItem(KeyboardFocusableItem.CreateFrom("Audio", new List<View>() { ButtonChangeAudio }))
@@ -547,6 +556,9 @@ public partial class ChannelPage : ContentPage, IOnKeyDown
                         case "Position":
                             OnPositionTapped(this, new EventArgs());
                             break;
+                        case "Favorite":
+                            FavoriteSwitch.IsToggled = !FavoriteSwitch.IsToggled;
+                            break;
 
                     }
                 });
@@ -610,13 +622,25 @@ public partial class ChannelPage : ContentPage, IOnKeyDown
 
     private void ReloadChannels(string? uniqueIdentifier)
     {
-        _db?.UpdateChannels(_channelPageViewModel.Channels);
+        if (_saveChannelsDisabled)
+        {
+            _loggingService.Debug($"ReloadChannels skipped because _saveChannelsDisabled is true");
+            return;
+        }
+
+        _db?.UpdateChannels(_channelPageViewModel?.Channels);
         _channelPageViewModel.Channels = _db?.GetChannels();
         if (uniqueIdentifier != null)
         {
             _channelPageViewModel.Channel = Channel.GetChannelByUniqueId(uniqueIdentifier, _channelPageViewModel.Channels);
         }
         _channelPageViewModel.NotifyChannelChange();
+    }
+
+    private void FavoriteSwitch_Toggled(object? sender, ToggledEventArgs e)
+    {
+        _loggingService.Debug($"FavoriteSwitch_Toggled");
+        ReloadChannels(Channel?.UniqueIdentifier);
     }
 
     private void ButtonUp_Clicked(object sender, EventArgs e)

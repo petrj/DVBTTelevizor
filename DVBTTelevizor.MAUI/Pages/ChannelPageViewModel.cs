@@ -22,6 +22,7 @@ namespace DVBTTelevizor.MAUI
 
         public ObservableCollection<Channel>? _channels{ get; set; } = new ObservableCollection<Channel>();
 
+
         public ChannelPageViewModel(ILoggingService loggingService, IDriverConnector driver, ITVConfiguration tvConfiguration, IPublicDirectoryProvider publicDirectoryProvider)
           : base(loggingService, driver, tvConfiguration, publicDirectoryProvider)
         {
@@ -68,13 +69,18 @@ namespace DVBTTelevizor.MAUI
 
         public void UpdateAutioAndSubtitles()
         {
-            SetAudioTracks(_channel.AudioTracks, _channel.SelectedAudioTrack);
-            SetSubtitleTracks(_channel.Subtitles, _channel.SelectedSubtitle);
+            SetAudioTracks(_channel?.AudioTracks, _channel?.SelectedAudioTrack);
+            SetSubtitleTracks(_channel?.Subtitles, _channel?.SelectedSubtitle);
         }
 
-        private void SetAudioTracks(Dictionary<int, string> playingChannelAudioTracks, string activeId)
+        private void SetAudioTracks(Dictionary<int, string>? playingChannelAudioTracks, string? activeId)
         {
             AudioTracks.Clear();
+
+            if (playingChannelAudioTracks == null)
+            {
+                return;
+            }
 
             foreach (var kvp in playingChannelAudioTracks)
             {
@@ -92,9 +98,14 @@ namespace DVBTTelevizor.MAUI
             OnPropertyChanged(nameof(AudioTracks));
         }
 
-        private void SetSubtitleTracks(Dictionary<int, string> playingChannelSubtitles, string activeId)
+        private void SetSubtitleTracks(Dictionary<int, string>? playingChannelSubtitles, string? activeId)
         {
             Subtitles.Clear();
+
+            if (playingChannelSubtitles == null)
+            {
+                return;
+            }
 
             foreach (var kvp in playingChannelSubtitles)
             {

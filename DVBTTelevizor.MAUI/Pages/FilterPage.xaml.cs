@@ -32,6 +32,7 @@ public partial class FilterPage : ContentPage, IOnKeyDown
         _focusItems = new KeyboardFocusableItemList();
 
         _focusItems
+            .AddItem(KeyboardFocusableItem.CreateFrom("ShowFavouriteChannels", new List<View>() { ShowFavouriteChannelsBoxView, ShowFavouriteChannelsSwitch }))
             .AddItem(KeyboardFocusableItem.CreateFrom("ShowTVChannels", new List<View>() { ShowTVChannelsBoxView, ShowTVSwitch }))
             .AddItem(KeyboardFocusableItem.CreateFrom("ShowRadioChannels", new List<View>() { ShowRadioChannelsBoxView, ShowRadioSwitch }))
             .AddItem(KeyboardFocusableItem.CreateFrom("ShowNonFreeChannels", new List<View>() { ShowNonFreeChannelsBoxView, ShowNonFreeSwitch }))
@@ -168,6 +169,10 @@ public partial class FilterPage : ContentPage, IOnKeyDown
 
                         case "Multiplexes":
                             OnKeyBoardMultiplexToggled();
+                            break;
+
+                        case "ShowFavouriteChannels":
+                            ShowFavouriteChannelsSwitch.IsToggled = !ShowFavouriteChannelsSwitch.IsToggled;
                             break;
                     }
                 });
