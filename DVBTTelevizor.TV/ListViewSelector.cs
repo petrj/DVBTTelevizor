@@ -7,9 +7,9 @@ using System.Text;
 using System.Threading.Channels;
 using System.Threading.Tasks;
 
-namespace DVBTTelevizor.MAUI
+namespace DVBTTelevizor.TV
 {
-    internal class ListViewSelector
+    public class ListViewSelector
     {
         private ObservableCollection<IListViewSelector> _items;
 

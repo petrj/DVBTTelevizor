@@ -991,8 +991,6 @@ namespace DVBTTelevizor.MAUI
 
         private void OnDynamicLabelChanged(object sender, EventArgs e)
         {
-            if (_viewModel.EIT == null)
-                return;
 
             if (e is DynamicLabelChangedEventArgs dea)
             {
@@ -2529,7 +2527,7 @@ namespace DVBTTelevizor.MAUI
                         signalStrengthPercentage = tunedRes.SignalState.rfStrengthPercentage;
                     }
 
-                    var cachedPIDs = _viewModel.PID.GetChannelPIDs(channel.UniqueIdentifier);
+                    var cachedPIDs = _viewModel.DB.GetChannelPIDs(channel.UniqueIdentifier);
                     //var cachedPIDs = new List<long>();
 
                     if (cachedPIDs != null &&
@@ -2559,7 +2557,7 @@ namespace DVBTTelevizor.MAUI
                             return;
                         }
 
-                      _viewModel.PID.AddChannelPIDs(channel.UniqueIdentifier, setupPIDsRes.PIDs);
+                      _viewModel.DB.AddChannelPIDs(channel.UniqueIdentifier, setupPIDsRes.PIDs);
                     }
 
                     // in case of play DAB channel, remember the service number for the tim ethe signal s up
@@ -3702,7 +3700,7 @@ namespace DVBTTelevizor.MAUI
             }
 
             epgPage.Channels = _viewModel.Channels;
-            epgPage.EIT = _viewModel.EIT;
+            epgPage.DB = _viewModel.DB;
             epgPage.IPTV = _viewModel.IPTV;
             epgPage.Channel = _viewModel.SelectedChannel;
 

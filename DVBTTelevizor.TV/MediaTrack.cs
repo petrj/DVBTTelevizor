@@ -2,7 +2,7 @@
 using System.Collections.Generic;
 using System.Text;
 
-namespace DVBTTelevizor.MAUI
+namespace DVBTTelevizor.TV
 {
     public class MediaTrack
     {

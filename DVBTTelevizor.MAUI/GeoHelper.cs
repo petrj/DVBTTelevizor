@@ -5,17 +5,13 @@ using System.Globalization;
 using System.Linq;
 using System.Threading.Tasks;
 
-namespace DVBTTelevizor.MAUI.Services
+namespace DVBTTelevizor.MAUI
 {
     public static class GeoHelper
     {
         public static async Task<(string? position, string? description)> GetGeoPositionAsync()
         {
-            // Ensure the whole permission request + location retrieval runs on the main thread
-            if (!MainThread.IsMainThread)
-            {
-                return await MainThread.InvokeOnMainThreadAsync(async () => await GetGeoPositionAsync());
-            }
+
 
             try
             {

@@ -1,5 +1,6 @@
 ﻿using CommunityToolkit.Mvvm.Messaging;
 using DVBTTelevizor.MAUI.Messages;
+using DVBTTelevizor.TV;
 using LibVLCSharp.Shared;
 using LoggerService;
 using Microsoft.Maui;
@@ -16,8 +17,8 @@ namespace DVBTTelevizor.MAUI
     {
         private Channel? _channel = null;
 
-        public ObservableCollection<MediaTrack> AudioTracks { get; set; } = new ObservableCollection<MediaTrack>();
-        public ObservableCollection<MediaTrack> Subtitles { get; set; } = new ObservableCollection<MediaTrack>();
+        public ObservableCollection<TV.MediaTrack> AudioTracks { get; set; } = new ObservableCollection<TV.MediaTrack>();
+        public ObservableCollection<TV.MediaTrack> Subtitles { get; set; } = new ObservableCollection<TV.MediaTrack>();
 
         public ObservableCollection<Channel>? _channels{ get; set; } = new ObservableCollection<Channel>();
 
@@ -80,7 +81,7 @@ namespace DVBTTelevizor.MAUI
                 if (kvp.Key == -1)
                     continue;
 
-                AudioTracks.Add(new MediaTrack()
+                AudioTracks.Add(new TV.MediaTrack()
                 {
                     Key = kvp.Key,
                     Value = kvp.Value,
@@ -100,7 +101,7 @@ namespace DVBTTelevizor.MAUI
                 if (kvp.Key == -1)
                     continue;
 
-                Subtitles.Add(new MediaTrack()
+                Subtitles.Add(new TV.MediaTrack()
                 {
                     Key = kvp.Key,
                     Value = kvp.Value,
