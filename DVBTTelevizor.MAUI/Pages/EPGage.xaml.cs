@@ -446,6 +446,7 @@ public partial class EPGPage : ContentPage, IOnKeyDown
         {
             _epgPageViewModel?.SelectPreviousChannel();
             _epgPageViewModel?.RefreshCommand.Execute(null);
+            EPGListView.ScrollTo(_epgPageViewModel?.SelectedItem, position: ScrollToPosition.MakeVisible, animate: false);
         });
     }
 
@@ -457,6 +458,7 @@ public partial class EPGPage : ContentPage, IOnKeyDown
         {
             _epgPageViewModel?.SelectNextChannel();
             _epgPageViewModel?.RefreshCommand.Execute(null);
+            EPGListView.ScrollTo(_epgPageViewModel?.SelectedItem, position: ScrollToPosition.MakeVisible, animate: false);
         });
     }
 
