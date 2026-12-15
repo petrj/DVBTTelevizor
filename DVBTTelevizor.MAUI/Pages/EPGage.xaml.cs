@@ -31,8 +31,8 @@ public partial class EPGPage : ContentPage, IOnKeyDown
     private Rect LandscapeItemsPosition { get; } = new Rect(0.0, 1.0, 0.3, 1.0);
     private Rect LandscapeDetailPosition { get; } = new Rect(1.0, 1.0, 0.7, 1.0);
 
-    private Rect PortraitItemsPosition { get; } = new Rect(0.0, 0.0, 1.0, 0.3);
-    private Rect PortraitDetailPosition { get; } = new Rect(1.0, 1.0, 1.0, 0.7);
+    private Rect PortraitItemsPosition { get; } = new Rect(0.0, 0.0, 1.0, 0.4);
+    private Rect PortraitDetailPosition { get; } = new Rect(1.0, 1.0, 1.0, 0.6);
 
     private DateTime _lastLongTappedTime = DateTime.MinValue;
 

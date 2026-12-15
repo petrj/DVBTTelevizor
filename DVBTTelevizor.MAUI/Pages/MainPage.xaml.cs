@@ -3687,8 +3687,6 @@ namespace DVBTTelevizor.MAUI
                 return;
             }
 
-            await ShowPage<EPGPage>();
-
             var epgPage = GetOrCreatePage<EPGPage>() as EPGPage;
 
             if (epgPage == null)
@@ -3706,6 +3704,8 @@ namespace DVBTTelevizor.MAUI
             epgPage.DB = _viewModel.DB;
             epgPage.IPTV = _viewModel.IPTV;
             epgPage.Channel = _viewModel.SelectedChannel;
+
+            await ShowPage<EPGPage>();
 
             await epgPage.Refresh();
         }
