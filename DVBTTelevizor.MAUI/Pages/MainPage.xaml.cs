@@ -32,6 +32,14 @@ namespace DVBTTelevizor.MAUI
     public partial class MainPage : ContentPage, IOnKeyDown
     {
         private static readonly string[] EmptyMediaOptions = Array.Empty<string>();
+        private static readonly string[] LanguageAssets =
+        {
+            "Arabic_AI.lng", "Azerbaijani_AI.lng", "Bengali_AI.lng", "Czech.lng",
+            "French_AI.lng", "German_AI.lng", "Polish_AI.lng", "Italian_AI.lng",
+            "Hindi_AI.lng", "Indonesian_AI.lng", "MandarinChinese_AI.lng", "Portuguese_AI.lng",
+            "Spanish_AI.lng", "Ukrainian_AI.lng", "Urdu_AI.lng", "Japanese_AI.lng",
+            "Vietnamese_AI.lng", "Greek_AI.lng", "Thai_AI.lng", "Russian_AI.lng"
+        };
 
         private MainViewModel _viewModel;
         private ILoggingService _loggingService { get; set; }
@@ -138,57 +146,6 @@ namespace DVBTTelevizor.MAUI
 
             _configuration = tvConfiguration;
 
-            Task.Run(async () =>
-            {
-                if (!_configuration.UpdatedTo2026 || !_configuration.UpdatedTo2026_rev2 || !_configuration.UpdatedTo2026_rev3 || !_configuration.UpdatedTo2026_rev4)
-                {
-                    await ExtractAssetFile("Arabic_AI.lng");
-                    await ExtractAssetFile("Azerbaijani_AI.lng");
-                    await ExtractAssetFile("Bengali_AI.lng");
-                    await ExtractAssetFile("Czech.lng");
-                    await ExtractAssetFile("French_AI.lng");
-                    await ExtractAssetFile("German_AI.lng");
-                    await ExtractAssetFile("Polish_AI.lng");
-                    await ExtractAssetFile("Italian_AI.lng");
-                    await ExtractAssetFile("Hindi_AI.lng");
-                    await ExtractAssetFile("Indonesian_AI.lng");
-                    await ExtractAssetFile("MandarinChinese_AI.lng");
-                    await ExtractAssetFile("Portuguese_AI.lng");
-                    await ExtractAssetFile("Spanish_AI.lng");
-                    await ExtractAssetFile("Ukrainian_AI.lng");
-                    await ExtractAssetFile("Urdu_AI.lng");
-                    await ExtractAssetFile("Japanese_AI.lng");
-                    await ExtractAssetFile("Vietnamese_AI.lng");
-                    await ExtractAssetFile("Greek_AI.lng");
-                    await ExtractAssetFile("Thai_AI.lng");
-                    await ExtractAssetFile("Russian_AI.lng");
-
-                    _configuration.UpdatedTo2026 = true;
-                    _configuration.UpdatedTo2026_rev2 = true;
-                    _configuration.UpdatedTo2026_rev3 = true;
-                    _configuration.UpdatedTo2026_rev4 = true;
-                }
-
-                // language
-                Lng.LoadLanguages(Path.Join(PublicDirectory, "lng"));
-
-                if (!System.String.IsNullOrEmpty(_configuration.Language))
-                {
-                    var languageFileName = Path.Join(PublicDirectory, "lng", $"{_configuration.Language}.lng");
-
-                    if (File.Exists(languageFileName))
-                    {
-                        Lng.LoadLanguage(languageFileName);
-                    }
-                }
-            });
-
-            InitializeComponent();
-
-            _appMenu = new AppMenu(MainMenu);
-            _appMenu.FontSize = _configuration.AppFontSize;
-            _appMenu.MenuVisibleChanged += _appMenu_MenuVisibleChanged;
-
             var forceLoggingWhenDebug = false;
 
 #if DEBUG
@@ -203,6 +160,16 @@ namespace DVBTTelevizor.MAUI
                 _loggingService = new DummyLoggingService();
             }
 
+            _configuration.ConfigDirectory = PublicDirectory;
+            LoadLanguageForApplication();
+            _ = ExtractLanguageAssetsAsync();
+
+            InitializeComponent();
+
+            _appMenu = new AppMenu(MainMenu);
+            _appMenu.FontSize = _configuration.AppFontSize;
+            _appMenu.MenuVisibleChanged += _appMenu_MenuVisibleChanged;
+
             _loggingService.Info("MainPage starting");
 
             AppDomain.CurrentDomain.UnhandledException += (s, e) =>
@@ -213,8 +180,6 @@ namespace DVBTTelevizor.MAUI
             {
                 _loggingService.Error(e.Exception);
             };
-
-            _configuration.ConfigDirectory = PublicDirectory;
 
             //InitDriver();
 
@@ -280,32 +245,64 @@ namespace DVBTTelevizor.MAUI
             });
         }
 
-        private async Task ExtractAssetFile(string sourceFileName)
+        private void LoadLanguageForApplication()
         {
             try
             {
-                string lngFolder = Path.Combine(PublicDirectory, "lng");
-                if (!Directory.Exists(lngFolder))
+                var languageDirectory = Path.Join(PublicDirectory, "lng");
+                Directory.CreateDirectory(languageDirectory);
+
+                Lng.LoadLanguages(languageDirectory, LanguageAssets.Select(asset => Path.GetFileNameWithoutExtension(asset) ?? string.Empty));
+
+                if (!string.IsNullOrEmpty(_configuration.Language))
                 {
-                    Directory.CreateDirectory(lngFolder);
+                    var languageFileName = Path.Join(languageDirectory, $"{_configuration.Language}.lng");
+                    if (File.Exists(languageFileName))
+                    {
+                        Lng.LoadLanguage(languageFileName);
+                    }
                 }
-
-                string destPath = Path.Combine(lngFolder, sourceFileName);
-
-                // always update
-                if (File.Exists(destPath))
-                {
-                    File.Delete(destPath);
-                }
-
-                using var stream = await FileSystem.OpenAppPackageFileAsync(sourceFileName);
-                using var destStream = File.Create(destPath);
-                await stream.CopyToAsync(destStream);
             }
             catch (Exception ex)
             {
-                Debug.WriteLine($"Error extracting asset file: {ex}");
+                _loggingService.Error(ex, "Loading application languages");
             }
+        }
+
+        private async Task ExtractLanguageAssetsAsync()
+        {
+            try
+            {
+                if (!_configuration.UpdatedTo2026 || !_configuration.UpdatedTo2026_rev2 || !_configuration.UpdatedTo2026_rev3 || !_configuration.UpdatedTo2026_rev4)
+                {
+                    await Task.WhenAll(LanguageAssets.Select(ExtractAssetFile));
+
+                    _configuration.UpdatedTo2026 = true;
+                    _configuration.UpdatedTo2026_rev2 = true;
+                    _configuration.UpdatedTo2026_rev3 = true;
+                    _configuration.UpdatedTo2026_rev4 = true;
+                }
+            }
+            catch (Exception ex)
+            {
+                _loggingService.Error(ex, "Extracting application language assets");
+            }
+        }
+
+        private async Task ExtractAssetFile(string sourceFileName)
+        {
+            string lngFolder = Path.Combine(PublicDirectory, "lng");
+            Directory.CreateDirectory(lngFolder);
+
+            string destPath = Path.Combine(lngFolder, sourceFileName);
+            using var stream = await FileSystem.OpenAppPackageFileAsync(sourceFileName);
+            using var destStream = File.Create(destPath);
+            await stream.CopyToAsync(destStream);
+        }
+
+        public void LogBackgroundException(Exception exception, string operation)
+        {
+            _loggingService.Error(exception, operation);
         }
 
         public ITVConfiguration Configuration
@@ -1501,6 +1498,10 @@ namespace DVBTTelevizor.MAUI
                 if (oldValue != value)
                 {
                     RefreshGUI();
+                    if (value == PlayingStateEnum.Stopped)
+                    {
+                        WeakReferenceMessenger.Default.Send(new StopPlayInBackgroundNotificationMessage(null));
+                    }
                 }
             }
         }
@@ -1534,47 +1535,42 @@ namespace DVBTTelevizor.MAUI
             }
         }
 
-        protected override void OnAppearing()
+        protected override async void OnAppearing()
         {
+            base.OnAppearing();
             _loggingService.Debug("OnAppearing");
 
-            if (PlayingState != PlayingStateEnum.Stopped)
+            try
             {
-                Task.Run(async ()=> await FixVideo(true));
-            }
-            else
-            {
-                SetFixVideNeeded();
-            }
-
-            base.OnAppearing();
-
-            if (_firstAppearing)
-            {
-                _firstAppearing = false;
-
-                if (_configuration.Fullscreen)
+                if (PlayingState != PlayingStateEnum.Stopped)
                 {
-                    WeakReferenceMessenger.Default.Send(new ShowFullscreenMessage(true));
+                    await FixVideo(true);
+                }
+                else
+                {
+                    SetFixVideNeeded();
                 }
 
-                InitializeVLC();
-
-                Task.Run(async () =>
+                if (_firstAppearing)
                 {
+                    _firstAppearing = false;
+
+                    if (_configuration.Fullscreen)
+                    {
+                        WeakReferenceMessenger.Default.Send(new ShowFullscreenMessage(true));
+                    }
+
+                    InitializeVLC();
                     await _viewModel.RefreshChannels();
 
-                    await MainThread.InvokeOnMainThreadAsync(async () =>
+                    if (_viewModel.Channels.Count > 0)
                     {
-                        if (_viewModel.Channels.Count > 0)
-                        {
-                            _focusItems.FocusItem("ChannelsListView");
-                        }
-                        else
-                        {
-                            _focusItems.FocusItem("QuickTuneButton");
-                        }
-                    });
+                        _focusItems.FocusItem("ChannelsListView");
+                    }
+                    else
+                    {
+                        _focusItems.FocusItem("QuickTuneButton");
+                    }
 
                     if (!_autostarted)
                     {
@@ -1582,18 +1578,18 @@ namespace DVBTTelevizor.MAUI
                     }
 
                     await AutoPlay();
-                });
-
-            }
-            else
-            {
-                Task.Run(async () =>
+                }
+                else
                 {
                     await _viewModel.RefreshChannels();
-                });
-            }
+                }
 
-            _focusItems.DeFocusAll();
+                _focusItems.DeFocusAll();
+            }
+            catch (Exception ex)
+            {
+                _loggingService.Error(ex, "MainPage.OnAppearing");
+            }
         }
 
         private async Task DisconnectDriver()
@@ -2246,8 +2242,8 @@ namespace DVBTTelevizor.MAUI
                     CurrentEvent = await _viewModel.GetChannelEPG(channel)
                 };
 
+                WeakReferenceMessenger.Default.Send(new ShowRecordNotificationMessage(playStreamInfo));
                 WeakReferenceMessenger.Default.Send(new ToastMessage("Recording started".Translated()));
-                //MessagingCenter.Send<PlayStreamInfo>(playStreamInfo, BaseViewModel.MSG_ShowRecordNotification);
 
                 _viewModel.NotifyChannelChange();
             }
@@ -2293,6 +2289,7 @@ namespace DVBTTelevizor.MAUI
                     _viewModel.RecordingChannel = null;
                 });
 
+                WeakReferenceMessenger.Default.Send(new StopRecordNotificationMessage(null));
                 WeakReferenceMessenger.Default.Send(new ToastMessage("Recording stopped".Translated()));
 
                 _viewModel.NotifyChannelChange();
@@ -2697,12 +2694,11 @@ namespace DVBTTelevizor.MAUI
                     await _viewModel.ShowActualPlayingMessage(playInfo);
                 });
 
-                //if (_config.PlayOnBackground)
-                //{
-                //    MessagingCenter.Send<MainPage, PlayStreamInfo>(this, BaseViewModel.MSG_PlayInBackgroundNotification, playInfo);
-                //}
-
                 PlayingState = PlayingStateEnum.Playing;
+                if (_configuration.PlayOnBackground)
+                {
+                    WeakReferenceMessenger.Default.Send(new PlayInBackgroundNotificationMessage(playInfo));
+                }
             }
             catch (Exception ex)
             {

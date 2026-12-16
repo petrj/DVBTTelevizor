@@ -23,47 +23,48 @@ namespace DVBTTelevizor.MAUI
             WeakReferenceMessenger.Default.Send(new CheckDriversRequestMessage(null));
         }
 
-        protected override void OnSleep()
+        protected override async void OnSleep()
         {
-            if (!_mp.Configuration.PlayOnBackground)
-            {
-                Task.Run(async () =>
-                {
-                    await _mp.ActionStop(true);
-                });
-            }
-        }
-
-        protected override void OnResume()
-        {
-            if (_resuming)
+            if (_mp.Configuration.PlayOnBackground)
                 return;
 
             try
             {
-                _resuming = true;
+                await _mp.ActionStop(true);
+            }
+            catch (Exception ex)
+            {
+                _mp.LogBackgroundException(ex, "Stopping playback while the app sleeps");
+            }
+        }
 
+        protected override async void OnResume()
+        {
+            if (_resuming)
+                return;
+
+            _resuming = true;
+            try
+            {
                 // always check driver change when appearing main page
                 WeakReferenceMessenger.Default.Send(new CheckDriversRequestMessage(null));
 
-                if (_mp != null)
+                if (_mp.PlayingState != PlayingStateEnum.Stopped)
                 {
-                    Task.Run(async () =>
-                    {
-                        if (_mp.PlayingState != PlayingStateEnum.Stopped)
-                        {
-                            await _mp.FixVideo(true);
-                        }
-                        else
-                        {
-                            _mp.SetFixVideNeeded();
-                        }
-
-                        //await _mp.CheckDriverInstallationChange();
-                        await _mp.FocusSelectedChannel();
-                    });
+                    await _mp.FixVideo(true);
                 }
-            } finally
+                else
+                {
+                    _mp.SetFixVideNeeded();
+                }
+
+                await _mp.FocusSelectedChannel();
+            }
+            catch (Exception ex)
+            {
+                _mp.LogBackgroundException(ex, "Resuming the app");
+            }
+            finally
             {
                 _resuming = false;
             }

@@ -35,6 +35,7 @@ namespace DVBTTelevizor.MAUI
         private const int StartRequestCodeDriverPreferences = 1002;
         private const int FolderAccessRequestCode = 1003;
         private const int StorageAccessRequestCode = 1004;
+        private const int NotificationPermissionRequestCode = 1005;
         private readonly Dictionary<int,bool> _ignoreRequest = new Dictionary<int,bool>();
         private readonly int _audioSampleRate = 96000;
         private readonly int _audioChannels = 2;
@@ -50,7 +51,7 @@ namespace DVBTTelevizor.MAUI
 
         private bool _dispatchKeyEventEnabled = false;
         private DateTime _dispatchKeyEventEnabledAt = DateTime.MaxValue;
-        private NotificationHelper? _notificationHelper;
+        private bool _notificationPermissionRequested;
 
         protected override void OnCreate(Bundle savedInstanceState)
         {
@@ -95,29 +96,29 @@ namespace DVBTTelevizor.MAUI
             WeakReferenceMessenger.Default.Send(new USBChangedMessage(String.Empty));
         }
 
-        private async Task ShowPlayingNotification(PlayStreamInfo playStreamInfo)
+        private void RequestNotificationPermissionIfNeeded()
         {
-            try
+            if ((int)Build.VERSION.SdkInt < 33 || _notificationPermissionRequested ||
+                ContextCompat.CheckSelfPermission(this, Manifest.Permission.PostNotifications) == Android.Content.PM.Permission.Granted)
             {
-                var msg = playStreamInfo == null || playStreamInfo.Channel == null ? "" : $"Playing {playStreamInfo.Channel.Name}";
-                _notificationHelper?.ShowPlayNotification(1, msg, string.Empty, string.Empty);
+                return;
             }
-            catch (Exception ex)
-            {
-                _loggingService.Error(ex);
-            }
+
+            _notificationPermissionRequested = true;
+            ActivityCompat.RequestPermissions(this, new[] { Manifest.Permission.PostNotifications }, NotificationPermissionRequestCode);
         }
 
-        private async Task ShowRecordNotification(PlayStreamInfo recStreamInfo)
+        private void ShowRecordNotification(PlayStreamInfo recStreamInfo)
         {
             try
             {
-                var msg = recStreamInfo == null || recStreamInfo.Channel == null ? "" : $"Recording {recStreamInfo.Channel.Name}";
-                _notificationHelper?.ShowRecordNotification(2, msg, string.Empty, string.Empty);
+                RequestNotificationPermissionIfNeeded();
+                var title = recStreamInfo?.Channel == null ? string.Empty : $"Recording {recStreamInfo.Channel.Name}";
+                new NotificationHelper(this).ShowRecordNotification(2, title, string.Empty, string.Empty);
             }
             catch (Exception ex)
             {
-                _loggingService.Error(ex);
+                _loggingService.Error(ex, "Showing recording notification");
             }
         }
 
@@ -125,32 +126,44 @@ namespace DVBTTelevizor.MAUI
         {
             try
             {
-                _notificationHelper?.CloseNotification(notificationId);
+                if (notificationId == 1)
+                {
+                    PlaybackNotificationService.StopPlayback(this);
+                }
+                else
+                {
+                    new NotificationHelper(this).CloseNotification(notificationId);
+                }
             }
             catch (Exception ex)
             {
-                _loggingService.Error(ex);
+                _loggingService.Error(ex, "Stopping notification");
             }
         }
 
-        private async Task ShareFile(string fileName)
+        private void ShareFile(string fileName)
         {
             try
             {
-                var intent = new Intent(Intent.ActionSend);
                 var file = new Java.IO.File(fileName);
-                var uri = Android.Net.Uri.FromFile(file);
+                if (!file.Exists())
+                {
+                    throw new FileNotFoundException("The file to share does not exist.", fileName);
+                }
 
+                var uri = AndroidX.Core.Content.FileProvider.GetUriForFile(this, $"{PackageName}.fileprovider", file);
+                var extension = Path.GetExtension(fileName).TrimStart('.');
+                var mimeType = Android.Webkit.MimeTypeMap.Singleton?.GetMimeTypeFromExtension(extension) ?? "application/octet-stream";
+                var intent = new Intent(Intent.ActionSend);
+                intent.SetType(mimeType);
                 intent.PutExtra(Intent.ExtraStream, uri);
-                intent.SetDataAndType(uri, "text/plain");
-                intent.SetFlags(ActivityFlags.GrantReadUriPermission);
-                intent.SetFlags(ActivityFlags.NewTask);
+                intent.AddFlags(ActivityFlags.GrantReadUriPermission);
 
-                Android.App.Application.Context.StartActivity(intent);
+                StartActivity(Intent.CreateChooser(intent, "Share file"));
             }
             catch (Exception ex)
             {
-                _loggingService.Error(ex);
+                _loggingService.Error(ex, "Sharing file");
             }
         }
 
@@ -208,16 +221,22 @@ namespace DVBTTelevizor.MAUI
             {
                 MainThread.BeginInvokeOnMainThread(() =>
                 {
-                    Task.Run(async () => await ShowPlayingNotification(m.Value));
+                    try
+                    {
+                        RequestNotificationPermissionIfNeeded();
+                        var title = m.Value?.Channel == null ? string.Empty : $"Playing {m.Value.Channel.Name}";
+                        PlaybackNotificationService.StartPlayback(this, title);
+                    }
+                    catch (Exception ex)
+                    {
+                        _loggingService.Error(ex, "Starting playback notification service");
+                    }
                 });
             });
 
             WeakReferenceMessenger.Default.Register<ShowRecordNotificationMessage>(this, (r, m) =>
             {
-                MainThread.BeginInvokeOnMainThread(() =>
-                {
-                    Task.Run(async () => await ShowRecordNotification(m.Value));
-                });
+                MainThread.BeginInvokeOnMainThread(() => ShowRecordNotification(m.Value));
             });
 
             WeakReferenceMessenger.Default.Register<StopRecordNotificationMessage>(this, (r, m) =>
@@ -238,10 +257,7 @@ namespace DVBTTelevizor.MAUI
 
             WeakReferenceMessenger.Default.Register<ShareFileMessage>(this, (r, m) =>
             {
-                MainThread.BeginInvokeOnMainThread(() =>
-                {
-                    Task.Run(async () => await ShareFile(m.Value));
-                });
+                MainThread.BeginInvokeOnMainThread(() => ShareFile(m.Value));
             });
 
             WeakReferenceMessenger.Default.Register<QuitAppMessage>(this, (r, m) =>
@@ -496,29 +512,25 @@ namespace DVBTTelevizor.MAUI
 
                 int sdkInt = (int)Build.VERSION.SdkInt;
 
-                if (sdkInt >= 30)
+                if (sdkInt >= 29)
                 {
-                    // Android 11+ (API 30+)
+                    // Scoped storage requires the system folder picker on Android 10 and later.
                     LaunchFolderPicker();
+                }
+                else if (sdkInt >= 23 &&
+                    (ContextCompat.CheckSelfPermission(this, Manifest.Permission.WriteExternalStorage) != Android.Content.PM.Permission.Granted ||
+                     ContextCompat.CheckSelfPermission(this, Manifest.Permission.ReadExternalStorage) != Android.Content.PM.Permission.Granted))
+                {
+                    ActivityCompat.RequestPermissions(this,
+                        new[]
+                        {
+                            Manifest.Permission.WriteExternalStorage,
+                            Manifest.Permission.ReadExternalStorage
+                        }, StorageAccessRequestCode);
                 }
                 else
                 {
-                    //Xamarin.Essentials.Permissions.RequestAsync<Permissions.StorageWrite>();
-                    //Xamarin.Essentials.Permissions.RequestAsync<Permissions.StorageRead>();
-
-                    if (ContextCompat.CheckSelfPermission(this, Manifest.Permission.WriteExternalStorage) != Android.Content.PM.Permission.Granted)
-                    {
-                        ActivityCompat.RequestPermissions(this,
-                            new string[]
-                            {
-                            Manifest.Permission.WriteExternalStorage,
-                            Manifest.Permission.ReadExternalStorage
-                            }, StorageAccessRequestCode);
-                    }
-                    else
-                    {
-                        WeakReferenceMessenger.Default.Send(new ExternalDeviceWriteAccessGranted(null));
-                    }
+                    WeakReferenceMessenger.Default.Send(new ExternalDeviceWriteAccessGranted(null));
                 }
             } catch (Exception ex)
             {
@@ -1059,6 +1071,35 @@ namespace DVBTTelevizor.MAUI
             catch (Exception ex)
             {
                 _loggingService.Error(ex, "RestorePersistedPermission failed");
+            }
+        }
+
+        public override void OnRequestPermissionsResult(int requestCode, string[] permissions, Android.Content.PM.Permission[] grantResults)
+        {
+            base.OnRequestPermissionsResult(requestCode, permissions, grantResults);
+
+            if (requestCode == NotificationPermissionRequestCode)
+            {
+                if (grantResults.Length == 0 || grantResults[0] != Android.Content.PM.Permission.Granted)
+                {
+                    _loggingService.Info("Notification permission was denied; background notifications may not be visible");
+                }
+            }
+            else if (requestCode == StorageAccessRequestCode)
+            {
+                var storageAccessGranted = grantResults.Length >= 2 &&
+                    grantResults[0] == Android.Content.PM.Permission.Granted &&
+                    grantResults[1] == Android.Content.PM.Permission.Granted;
+
+                if (storageAccessGranted)
+                {
+                    WeakReferenceMessenger.Default.Send(new ExternalDeviceWriteAccessGranted(null));
+                }
+                else
+                {
+                    _loggingService.Info("Legacy storage permission was denied");
+                    WeakReferenceMessenger.Default.Send(new ToastMessage("Storage permission is required to write to the selected location"));
+                }
             }
         }
 

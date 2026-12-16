@@ -53,31 +53,21 @@ namespace DVBTTelevizor.MAUI
             }
         }
 
-        public void ShowPlayNotification(int notificationId, string title, string body, string detail)
+        public Notification CreatePlayNotification(int notificationId, string title, string body, string detail)
         {
-            var notificationIntent = Application.Context.PackageManager?.GetLaunchIntentForPackage(Application.Context.PackageName);
-            notificationIntent.SetFlags(ActivityFlags.SingleTop);
             var pendingIntentFlags = PendingIntentFlags.CancelCurrent | PendingIntentFlags.Immutable;
-            var pendingIntent = PendingIntent.GetActivity(Application.Context, notificationId, notificationIntent, pendingIntentFlags);
+            var notificationIntent = Application.Context.PackageManager?.GetLaunchIntentForPackage(Application.Context.PackageName);
+            var pendingIntent = notificationIntent == null
+                ? null
+                : PendingIntent.GetActivity(Application.Context, notificationId, notificationIntent, pendingIntentFlags);
 
             var stopIntent = new Intent(Application.Context, typeof(NotificationBroadcastReceiver));
             stopIntent.SetAction("Stop");
-
-            var stopPendingIntent = PendingIntent.GetBroadcast(
-                Application.Context,
-                notificationId,
-                stopIntent,
-                pendingIntentFlags
-            );
+            var stopPendingIntent = PendingIntent.GetBroadcast(Application.Context, notificationId, stopIntent, pendingIntentFlags);
 
             var quitIntent = new Intent(Application.Context, typeof(NotificationBroadcastReceiver));
             quitIntent.SetAction("Quit");
-            var quitPendingIntent = PendingIntent.GetBroadcast(
-                Application.Context,
-                notificationId,
-                quitIntent,
-                pendingIntentFlags
-            );
+            var quitPendingIntent = PendingIntent.GetBroadcast(Application.Context, notificationId, quitIntent, pendingIntentFlags);
 
             var notificationBuilder = new NotificationCompat.Builder(ApplicationContext, _channelId)
                      .SetContentTitle(body)
@@ -90,28 +80,32 @@ namespace DVBTTelevizor.MAUI
                      .SetVibrate(new long[] { 0, 0 })
                      .AddAction(new NotificationCompat.Action(Resource.Drawable.stop, "Stop", stopPendingIntent))
                      .AddAction(new NotificationCompat.Action(Resource.Drawable.quit, "Quit", quitPendingIntent))
-                     .SetVisibility((int)NotificationVisibility.Public)
-                     .SetContentIntent(pendingIntent);
+                     .SetVisibility((int)NotificationVisibility.Public);
 
-            NotificationManager.Notify(notificationId, notificationBuilder.Build());
+            if (pendingIntent != null)
+            {
+                notificationBuilder.SetContentIntent(pendingIntent);
+            }
+
+            return notificationBuilder.Build();
         }
 
-        public void ShowRecordNotification(int notificationId, string title, string body, string detail)
+        public void ShowPlayNotification(int notificationId, string title, string body, string detail)
         {
-            var notificationIntent = Application.Context.PackageManager?.GetLaunchIntentForPackage(Application.Context.PackageName);
-            notificationIntent.SetFlags(ActivityFlags.SingleTop);
+            NotificationManager.Notify(notificationId, CreatePlayNotification(notificationId, title, body, detail));
+        }
+
+        public Notification CreateRecordNotification(int notificationId, string title, string body, string detail)
+        {
             var pendingIntentFlags = PendingIntentFlags.CancelCurrent | PendingIntentFlags.Immutable;
-            var pendingIntent = PendingIntent.GetActivity(Application.Context, notificationId, notificationIntent, pendingIntentFlags);
+            var notificationIntent = Application.Context.PackageManager?.GetLaunchIntentForPackage(Application.Context.PackageName);
+            var pendingIntent = notificationIntent == null
+                ? null
+                : PendingIntent.GetActivity(Application.Context, notificationId, notificationIntent, pendingIntentFlags);
 
             var stopIntent = new Intent(Application.Context, typeof(NotificationBroadcastReceiver));
             stopIntent.SetAction("StopRecord");
-
-            var stopPendingIntent = PendingIntent.GetBroadcast(
-                Application.Context,
-                notificationId,
-                stopIntent,
-                pendingIntentFlags
-            );
+            var stopPendingIntent = PendingIntent.GetBroadcast(Application.Context, notificationId, stopIntent, pendingIntentFlags);
 
             var notificationBuilder = new NotificationCompat.Builder(ApplicationContext, _channelId)
                      .SetContentTitle(body)
@@ -123,10 +117,19 @@ namespace DVBTTelevizor.MAUI
                      .SetSound(null)
                      .SetVibrate(new long[] { 0, 0 })
                      .AddAction(new NotificationCompat.Action(Resource.Drawable.stop, "Stop recording", stopPendingIntent))
-                     .SetVisibility((int)NotificationVisibility.Public)
-                     .SetContentIntent(pendingIntent);
+                     .SetVisibility((int)NotificationVisibility.Public);
 
-            NotificationManager.Notify(notificationId, notificationBuilder.Build());
+            if (pendingIntent != null)
+            {
+                notificationBuilder.SetContentIntent(pendingIntent);
+            }
+
+            return notificationBuilder.Build();
+        }
+
+        public void ShowRecordNotification(int notificationId, string title, string body, string detail)
+        {
+            NotificationManager.Notify(notificationId, CreateRecordNotification(notificationId, title, body, detail));
         }
 
         public void CloseNotification(int notificationId)

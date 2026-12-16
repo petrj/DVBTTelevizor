@@ -20,17 +20,31 @@ namespace DVBTTelevizor.MAUI
             get { return _languages; }
         }
 
-        public static void LoadLanguages(string directory)
+        public static void LoadLanguages(string directory, IEnumerable<string>? bundledLanguages = null)
         {
             try
             {
                 _languages.Clear();
 
-                var files = Directory.GetFiles(directory, "*.lng");
-                foreach (var file in files)
+                if (Directory.Exists(directory))
                 {
-                    var fileName = Path.GetFileNameWithoutExtension(file);
-                    _languages.Add(fileName);
+                    var files = Directory.GetFiles(directory, "*.lng");
+                    foreach (var file in files)
+                    {
+                        var fileName = Path.GetFileNameWithoutExtension(file);
+                        _languages.Add(fileName);
+                    }
+                }
+
+                if (bundledLanguages != null)
+                {
+                    foreach (var language in bundledLanguages)
+                    {
+                        if (!string.IsNullOrWhiteSpace(language) && !_languages.Contains(language, StringComparer.OrdinalIgnoreCase))
+                        {
+                            _languages.Add(language);
+                        }
+                    }
                 }
             }
             catch (Exception ex)
