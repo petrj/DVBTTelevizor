@@ -1,8 +1,9 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Text;
 using System.Threading;
+using System.Threading.Tasks;
 
 namespace DVBTTelevizor
 {
@@ -16,7 +17,7 @@ namespace DVBTTelevizor
         /// <param name="delaySeconds">start delay</param>
         public static void RunInBackground(Command command, int repeatIntervalSeconds = 5, int delaySeconds = 0)
         {
-                new Thread(() =>
+                new Thread(async () =>
                 {
                     try
                     {
@@ -27,7 +28,7 @@ namespace DVBTTelevizor
 
                         do
                         {
-                            MainThread.BeginInvokeOnMainThread(async () =>
+                            await MainThread.InvokeOnMainThreadAsync(() =>
                             {
                                 command.Execute(null);
                             });

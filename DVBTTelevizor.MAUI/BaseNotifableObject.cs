@@ -30,7 +30,17 @@ namespace DVBTTelevizor.MAUI
             if (changed == null)
                 return;
 
-            changed.Invoke(this, new PropertyChangedEventArgs(propertyName));
+            if (MainThread.IsMainThread)
+            {
+                changed.Invoke(this, new PropertyChangedEventArgs(propertyName));
+            }
+            else
+            {
+                MainThread.BeginInvokeOnMainThread(() =>
+                {
+                    changed.Invoke(this, new PropertyChangedEventArgs(propertyName));
+                });
+            }
         }
         #endregion
     }

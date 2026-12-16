@@ -77,7 +77,7 @@ namespace DVBTTelevizor.MAUI
         public EPGPageViewModel(ILoggingService loggingService, IDriverConnector driver, ITVConfiguration tvConfiguration, IPublicDirectoryProvider publicDirectoryProvider)
           : base(loggingService, driver, tvConfiguration, publicDirectoryProvider)
         {
-            RefreshCommand = new AsyncRelayCommand(RefreshAsync);
+            RefreshCommand = new ThreadSafeAsyncRelayCommand(RefreshAsync);
             SelectionChangedCommand = new RelayCommand<EventItem>(OnItemSelected);
         }
 
@@ -128,14 +128,14 @@ namespace DVBTTelevizor.MAUI
 
         private async Task RefreshAsync()
         {
-            IsRefreshing = true;
+            await MainThread.InvokeOnMainThreadAsync(() => IsRefreshing = true);
             try
             {
                 await Refresh();
             }
             finally
             {
-                IsRefreshing = false;
+                await MainThread.InvokeOnMainThreadAsync(() => IsRefreshing = false);
             }
         }
 

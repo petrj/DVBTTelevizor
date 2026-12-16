@@ -28,11 +28,11 @@ public partial class EPGPage : ContentPage, IOnKeyDown
     private bool IsPortrait { get; set; } = false;
     private Size _lastAllocatedSize = new Size(-1, -1);
 
-    private Rect LandscapeItemsPosition { get; } = new Rect(0.0, 1.0, 0.3, 1.0);
-    private Rect LandscapeDetailPosition { get; } = new Rect(1.0, 1.0, 0.7, 1.0);
+    private Rect LandscapeItemsPosition { get; } = new Rect(0.0, 0.0, 0.3, 1.0);
+    private Rect LandscapeDetailPosition { get; } = new Rect(0.3, 0.0, 0.7, 1.0);
 
     private Rect PortraitItemsPosition { get; } = new Rect(0.0, 0.0, 1.0, 0.4);
-    private Rect PortraitDetailPosition { get; } = new Rect(1.0, 1.0, 1.0, 0.6);
+    private Rect PortraitDetailPosition { get; } = new Rect(0.0, 0.4, 1.0, 0.6);
 
     private DateTime _lastLongTappedTime = DateTime.MinValue;
 
@@ -129,7 +129,8 @@ public partial class EPGPage : ContentPage, IOnKeyDown
                 return;
 
             _epgPageViewModel.Channel = value;
-            Title = _epgPageViewModel.Channel?.Name ?? "EPG";
+
+            _epgPageViewModel.Channel?.NotifyChanges();
 
             Task.Run(async () =>
             {
@@ -214,18 +215,24 @@ public partial class EPGPage : ContentPage, IOnKeyDown
                 // scroll down
                 Task.Run(async () =>
                 {
-                    await SelectedChannelEPGDescriptionScrollView.ScrollToAsync(
+                    await MainThread.InvokeOnMainThreadAsync(async () =>
+                    {
+                        await SelectedChannelEPGDescriptionScrollView.ScrollToAsync(
                         SelectedChannelEPGDescriptionScrollView.ScrollX,
                         SelectedChannelEPGDescriptionScrollView.ScrollY + 50, false);
+                    });
                 });
                 break;
             case KeyboardNavigationActionEnum.Up:
                 // scroll up
                 Task.Run(async () =>
                 {
-                    await SelectedChannelEPGDescriptionScrollView.ScrollToAsync(
+                    await MainThread.InvokeOnMainThreadAsync(async () =>
+                    {
+                        await SelectedChannelEPGDescriptionScrollView.ScrollToAsync(
                         SelectedChannelEPGDescriptionScrollView.ScrollX,
                         SelectedChannelEPGDescriptionScrollView.ScrollY - 50, false);
+                    });
                 });
                 break;
         }
