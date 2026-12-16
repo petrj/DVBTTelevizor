@@ -2,13 +2,15 @@
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              x:Class="DVBTTelevizor.MAUI.EPGPage"
+             x:Name="EPGPageRoot"
              xmlns:toolkit="http://schemas.microsoft.com/dotnet/2022/maui/toolkit"
              Title="{Binding Channel.Name}"
              NavigationPage.HasNavigationBar="True"
              BackgroundColor="Black">
 
     <NavigationPage.TitleView>
-        <Grid ColumnDefinitions="Auto,*"
+        <Grid BindingContext="{Binding BindingContext, Source={x:Reference EPGPageRoot}}"
+              ColumnDefinitions="Auto,*"
               ColumnSpacing="8"
               HorizontalOptions="FillAndExpand"
               VerticalOptions="Center">
@@ -145,7 +147,7 @@
                  Clicked="RightToolbarItem_Clicked" />
     </ContentPage.ToolbarItems>
 
-    <AbsoluteLayout BackgroundColor="Black">
+    <AbsoluteLayout BackgroundColor="Black" x:Name="EPGAbsoluteLayout">
 
         <RefreshView
                x:Name="EPGRefreshView"

@@ -73,32 +73,35 @@ public partial class EPGPage : ContentPage, IOnKeyDown
 
         WeakReferenceMessenger.Default.Send(new ChangedSizeMessage(new Size(width, height)));
 
-        RefreshGUI();
+        Task.Run(async () => await RefreshGUI());
     }
 
-    private void RefreshGUI()
+    private async Task RefreshGUI()
     {
-        AbsoluteLayout.SetLayoutFlags(EPGRefreshView, AbsoluteLayoutFlags.All);
-        AbsoluteLayout.SetLayoutFlags(EPGDetailGrid, AbsoluteLayoutFlags.All);
+        await MainThread.InvokeOnMainThreadAsync(async () =>
+        {
+            EPGAbsoluteLayout.InvalidateMeasure();
+            EPGRefreshView.InvalidateMeasure();
+            EPGListView.InvalidateMeasure();
 
-        if (IsPortrait)
-        {
-            // Refresh GUI for portrait mode
-            AbsoluteLayout.SetLayoutBounds(EPGRefreshView, PortraitItemsPosition);
-            AbsoluteLayout.SetLayoutBounds(EPGDetailGrid, PortraitDetailPosition);
-        }
-        else
-        {
-            // Refresh GUI for landscape mode
-            AbsoluteLayout.SetLayoutBounds(EPGRefreshView, LandscapeItemsPosition);
-            AbsoluteLayout.SetLayoutBounds(EPGDetailGrid, LandscapeDetailPosition);
-        }
+            AbsoluteLayout.SetLayoutFlags(EPGRefreshView, AbsoluteLayoutFlags.All);
+            AbsoluteLayout.SetLayoutFlags(EPGDetailGrid, AbsoluteLayoutFlags.All);
 
-        Task.Run(async () =>
-        {
-            await _epgPageViewModel.NotifyChange();
+            if (IsPortrait)
+            {
+                // Refresh GUI for portrait mode
+                AbsoluteLayout.SetLayoutBounds(EPGDetailGrid, PortraitDetailPosition);
+                AbsoluteLayout.SetLayoutBounds(EPGRefreshView, PortraitItemsPosition);
+            }
+            else
+            {
+                // Refresh GUI for landscape mode
+                AbsoluteLayout.SetLayoutBounds(EPGDetailGrid, LandscapeDetailPosition);
+                AbsoluteLayout.SetLayoutBounds(EPGRefreshView, LandscapeItemsPosition);
+            }
         });
 
+        await _epgPageViewModel.NotifyChange();
     }
 
     protected override void OnAppearing()
