@@ -483,7 +483,16 @@ namespace DVBTTelevizor.TV
                            programNumber, serviceType, bandwidth, name, providerName, nonFree,
                            position, positionDescription, selectedSubtitle, selectedAudioTrack, favourite
                     FROM Channels
-                    ORDER BY frequency, programMapPID;
+                    ORDER BY
+                        CASE
+                            WHEN number <> '' AND number NOT GLOB '*[^0-9]*' THEN 0
+                            ELSE 1
+                        END,
+                        CASE
+                            WHEN number <> '' AND number NOT GLOB '*[^0-9]*'
+                            THEN CAST(number AS INTEGER)
+                        END,
+                        number, frequency, programMapPID;
                     """;
 
                 using var reader = cmd.ExecuteReader();
