@@ -4,16 +4,11 @@ VisualStudioVersion = 18.4.11626.88
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Solution Items", "Solution Items", "{D54974CA-1DE5-430E-812E-133929BDDFE4}"
 	ProjectSection(SolutionItems) = preProject
-		Clear.bat = Clear.bat
 		Clear.ps1 = Clear.ps1
-		devices.txt = devices.txt
 		ExtractLng.ps1 = ExtractLng.ps1
-		PushTestingDVBTDriverDataToDevice.bat = PushTestingDVBTDriverDataToDevice.bat
-		PushTestingDVBTDriverManagerDataToDevice.bat = PushTestingDVBTDriverManagerDataToDevice.bat
+		PushTestingDVBTDriverDataToDevice.ps1 = PushTestingDVBTDriverDataToDevice.ps1
 		RemoteAccess.ps1 = RemoteAccess.ps1
-		ResizeIconImage.ps1 = ResizeIconImage.ps1
 		RunRemoteAccess.bat = RunRemoteAccess.bat
-		WifiDebug.bat = WifiDebug.bat
 		MAUI-Run-Debug-Linux.ps1 = MAUI-Run-Debug-Linux.ps1
 		MAUI-Deploy-Linux.ps1 = MAUI-Deploy-Linux.ps1
 		MAUI-Deploy-Windows.ps1 = MAUI-Deploy-Windows.ps1
@@ -21,6 +16,8 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Solution Items", "Solution 
 		README.md = README.md
 		LoadBuildModule.ps1 = LoadBuildModule.ps1
 		LICENSE = LICENSE
+		MAUI-Create-Windows-Installer.ps1 = MAUI-Create-Windows-Installer.ps1
+		.gitignore = .gitignore
 	EndProjectSection
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "TestingDVBTDriverManagerData", "TestingDVBTDriverManagerData", "{823E48A1-D12F-4F43-BAC3-7158BCDFBE9B}"

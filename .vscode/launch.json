@@ -12,6 +12,16 @@
             "preLaunchTask": "maui: Build"
         },
         {
+            "name": "Debug MAUI Android (moto g54 5G - ZY22JQK88T)",
+            "type": "maui",
+            "request": "launch",
+            "project": "${workspaceFolder}/DVBTTelevizor.MAUI/DVBTTelevizor.MAUI.csproj",
+            "configuration": "Debug",
+            "targetFramework": "net10.0-android",
+            "device": "ZY22JQK88T",
+            "preLaunchTask": "maui: Build"
+        },
+        {
             "name": "Build MAUI Android Release",
             "type": "coreclr",
             "request": "launch",
