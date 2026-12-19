@@ -114,6 +114,8 @@ $passw = Get-SecureStringFromUserInput -Message "Enter password to Android store
 
 .\Clear.ps1
 
+$buildStopwatch = [System.Diagnostics.Stopwatch]::StartNew()
+
 $aABPackage = Get-Item ".\DVBTTelevizor.MAUI\DVBTTelevizor.MAUI.csproj" `
     | Publish-AABPackage `
         -Configuration Release `
@@ -156,5 +158,10 @@ Copy-Item -LiteralPath $mappingFile -Destination $rootMappingFile -Force -Verbos
 
 $nativeDebugSymbols = Join-Path $PSScriptRoot "$($aABPackage.BaseName).symbols.zip"
 New-GooglePlayNativeDebugSymbols -AppBundle $aABPackageForSymbols -OutputPath $nativeDebugSymbols
+
+$buildStopwatch.Stop()
+$elapsed = $buildStopwatch.Elapsed
+$buildDuration = "{0:D2}:{1:D2}" -f [int][Math]::Floor($elapsed.TotalMinutes), $elapsed.Seconds
+Write-Host "Build duration: $buildDuration" -ForegroundColor Green
 
 

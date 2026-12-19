@@ -93,6 +93,8 @@ $passw = Get-SecureStringFromUserInput -Message "Enter password to Android store
 
 ./Clear.ps1
 
+$buildStopwatch = [System.Diagnostics.Stopwatch]::StartNew()
+
 $env:JAVA_HOME = "/usr/lib/jvm/java-17-openjdk-amd64"
 $env:PATH = "${$env:JAVA_HOME}/bin:$env:PATH"
 
@@ -142,3 +144,8 @@ Copy-Item -LiteralPath $mappingFile -Destination $rootMappingFile -Force -Verbos
 
 $nativeDebugSymbols = Join-Path $PSScriptRoot "$($aABPackage.BaseName).symbols.zip"
 New-GooglePlayNativeDebugSymbols -AppBundle $aABPackageForSymbols -OutputPath $nativeDebugSymbols
+
+$buildStopwatch.Stop()
+$elapsed = $buildStopwatch.Elapsed
+$buildDuration = "{0:D2}:{1:D2}" -f [int][Math]::Floor($elapsed.TotalMinutes), $elapsed.Seconds
+Write-Host "Build duration: $buildDuration" -ForegroundColor Green
