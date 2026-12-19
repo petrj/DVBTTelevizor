@@ -14,6 +14,13 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Solution Items", "Solution 
 		ResizeIconImage.ps1 = ResizeIconImage.ps1
 		RunRemoteAccess.bat = RunRemoteAccess.bat
 		WifiDebug.bat = WifiDebug.bat
+		MAUI-Run-Debug-Linux.ps1 = MAUI-Run-Debug-Linux.ps1
+		MAUI-Deploy-Linux.ps1 = MAUI-Deploy-Linux.ps1
+		MAUI-Deploy-Windows.ps1 = MAUI-Deploy-Windows.ps1
+		ScanBySonarQube.ps1 = ScanBySonarQube.ps1
+		README.md = README.md
+		LoadBuildModule.ps1 = LoadBuildModule.ps1
+		LICENSE = LICENSE
 	EndProjectSection
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "TestingDVBTDriverManagerData", "TestingDVBTDriverManagerData", "{823E48A1-D12F-4F43-BAC3-7158BCDFBE9B}"

@@ -18,7 +18,7 @@ The app offers partial Windows support through MAUI, but primarily focuses on An
 ## Key Features:
 - free, no ads
 - DVBT and DVBT2
-- FM mono/stereo
+- FM
 - DAB/DAB+
 - supporting external keyboards and remote controls connected as keyboard (usb, bluetooth)
 - recording
@@ -26,7 +26,7 @@ The app offers partial Windows support through MAUI, but primarily focuses on An
 - possibility to export/import tuned channels
 - EPG for current/next program (chinese characters are not supported)
 - possibility to enlarge the font (ideal for tablets and TVs)
-- Android 5.0 and higher for architectures: armeabi, armeabi-v7a, x86, x86_x64, arm64-v8a
+- Android 6.0 and higher for architectures: armeabi, armeabi-v7a, x86, x86_x64, arm64-v8a
 - subtitles
 - teletext
 - remote access from other (Android) device
@@ -49,7 +49,7 @@ Kompatibilní USB DVBT/DVBT2/RTL-SDR tuner pro Android
 ## Klíčové prvky:
 - zdarma a bez reklam
 - DVBT a DVBT2
-- FM mono/stereo
+- FM
 - DAB/DAB+
 - podpora klávesnic a dálkových ovladačů připojených jako klávesnice (usb, bluetooth)
 - nahrávání vysílání (interní i externí úložiště)
@@ -57,7 +57,7 @@ Kompatibilní USB DVBT/DVBT2/RTL-SDR tuner pro Android
 - možnost importovat/exportovat naladěné kanály
 - EPG pro právě probíhající/následující program (bez podpory čínských znaků)
 - možnost zvětšení fontu (ideální pro tablety a TV)
-- pro Android 5.0 a vyšší (architektury: armeabi, armeabi-v7a, x86, x86_x64, arm64-v8a)
+- pro Android 6.0 a vyšší (architektury: armeabi, armeabi-v7a, x86, x86_x64, arm64-v8a)
 - titulky
 - volba audio stopy
 - teletext
