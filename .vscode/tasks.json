@@ -10,7 +10,7 @@
               "${workspaceFolder}/DVBTTelevizor.MAUI/DVBTTelevizor.MAUI.csproj",
               "--configuration", "Release",
               "--framework", "net10.0-android",
-              "/p:AndroidSdkDirectory=/home/sisko/Android/Sdk",
+              "/p:AndroidSdkDirectory=${userHome}/Android/Sdk",
               "/p:AndroidCompileSdkVersion=android-35",
               "/p:AndroidTargetSdkVersion=35",
               "/p:AcceptAndroidSDKLicenses=true",

@@ -1,6 +1,16 @@
 {
     "version": "0.2.0",
     "configurations": [
+
+        {
+            "name": "Debug MAUI Android",
+            "type": "maui",
+            "request": "launch",
+            "project": "${workspaceFolder}/DVBTTelevizor.MAUI/DVBTTelevizor.MAUI.csproj",
+            "configuration": "Debug",
+            "targetFramework": "net10.0-android",
+            "preLaunchTask": "maui: Build"
+        },
         {
             "name": "Build MAUI Android Release",
             "type": "coreclr",
@@ -13,7 +23,7 @@
                 "Release",
                 "--framework",
                 "net10.0-android",
-                "/p:AndroidSdkDirectory=/home/sisko/Android/Sdk",
+                "/p:AndroidSdkDirectory=${userHome}/Android/Sdk",
                 "/p:AndroidCompileSdkVersion=android-35",
                 "/p:AndroidTargetSdkVersion=35",
                 "/p:AcceptAndroidSDKLicenses=true",
@@ -36,7 +46,7 @@
                 "Debug",
                 "--framework",
                 "net10.0-android",
-                "/p:AndroidSdkDirectory=/home/sisko/Android/Sdk",
+                "/p:AndroidSdkDirectory=${userHome}/Android/Sdk",
                 "/p:AndroidCompileSdkVersion=android-35",
                 "/p:AndroidTargetSdkVersion=35",
                 "/p:AcceptAndroidSDKLicenses=true",
