@@ -212,6 +212,8 @@ namespace DVBTTelevizor.MAUI
             {
                 OnPropertyChanged(nameof(Bitrate));
                 OnPropertyChanged(nameof(GainTitle));
+                OnPropertyChanged(nameof(ConnectedDeviceQueue));
+                OnPropertyChanged(nameof(ConnectedDeviceSynced));
             });
         }
 

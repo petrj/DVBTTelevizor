@@ -23,6 +23,8 @@ namespace DVBTTelevizor.TV
 
         public override AppDriverTypeEnum DriverType => AppDriverTypeEnum.FM;
 
+        public override bool Synced => base.Synced || LastFreqHasSignal || (_spectrumEnabled && IsOnSpectrumSignal());
+
         public override Task<DVBTDriverCapabilities> GetCapabalities()
         {
             return Task.Run(() =>

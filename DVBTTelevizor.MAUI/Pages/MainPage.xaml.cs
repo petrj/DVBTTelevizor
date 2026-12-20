@@ -1768,12 +1768,20 @@ namespace DVBTTelevizor.MAUI
         private async Task DisconnectDriver()
         {
             ResetRawAudioInput(keepEnabled: false);
+            if (videoView?.MediaPlayer != null && videoView.MediaPlayer.IsPlaying)
+            {
+                CallWithTimeout(delegate
+                {
+                    videoView.MediaPlayer.Stop();
+                });
+            }
             if (_driver != null)
             {
                 _driver.OnRawAudioDemodulated -= OnRawAudioDemodulated;
                 if (_demodulator != null)
                 {
                     _demodulator.OnDynamicLabelChanged -= OnDynamicLabelChanged;
+                    _demodulator.OnSlideShowChanged -= OnSlideShowChanged;
                     _demodulator.Stop();
                 }
                 await _viewModel.DisconnectDriver();
@@ -1787,6 +1795,11 @@ namespace DVBTTelevizor.MAUI
 
             try
             {
+                if (PlayingState != PlayingStateEnum.Stopped)
+                {
+                    await ActionStop(true);
+                }
+
                 if (_driver != null)
                 {
                     if (_driver.Connected)

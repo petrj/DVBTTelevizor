@@ -19,6 +19,7 @@ public partial class DriverPage : ContentPage, IOnKeyDown
     private AppMenu _appMenu = null;
 
     private DBStorage _db;
+    private bool _isAppeared = false;
 
     public DriverPage(ILoggingService loggingService, IDriverConnector driver, ITVConfiguration tvConfiguration, IPublicDirectoryProvider publicDirectoryProvider, DBStorage db)
     {
@@ -35,6 +36,31 @@ public partial class DriverPage : ContentPage, IOnKeyDown
         _appMenu.MenuVisibleChanged += _appMenu_MenuVisibleChanged;
 
         BindingContext = _driverPageViewModel = new DriverPageViewModel(loggingService, driver, tvConfiguration, publicDirectoryProvider);
+
+        WeakReferenceMessenger.Default.Register<DriverChangedMessage>(this, (r, m) =>
+        {
+            _driver = m.Value;
+            if (_isAppeared && _driver?.DriverType == AppDriverTypeEnum.FM)
+            {
+                if (_driver is RTLSDRFMDriverConnector fmDriver)
+                {
+                    fmDriver.SpectrumEnabled = true;
+                }
+                WeakReferenceMessenger.Default.Send(new RawAudioPlaybackMessage(true));
+            }
+        });
+
+        WeakReferenceMessenger.Default.Register<DriverHasBeenConnectedMessage>(this, (r, m) =>
+        {
+            if (_isAppeared && (_driverPageViewModel.PageDriver == AppDriverTypeEnum.FM || _driver?.DriverType == AppDriverTypeEnum.FM))
+            {
+                if (_driver is RTLSDRFMDriverConnector fmDriver)
+                {
+                    fmDriver.SpectrumEnabled = true;
+                }
+                WeakReferenceMessenger.Default.Send(new RawAudioPlaybackMessage(true));
+            }
+        });
 
         BuildFocusableItems();
     }
@@ -76,9 +102,14 @@ public partial class DriverPage : ContentPage, IOnKeyDown
     protected override void OnAppearing()
     {
         base.OnAppearing();
+        _isAppeared = true;
 
-        if (_driver?.DriverType == AppDriverTypeEnum.FM)
+        if (_driverPageViewModel.PageDriver == AppDriverTypeEnum.FM || _driver?.DriverType == AppDriverTypeEnum.FM)
         {
+            if (_driver is RTLSDRFMDriverConnector fmDriver)
+            {
+                fmDriver.SpectrumEnabled = true;
+            }
             WeakReferenceMessenger.Default.Send(new RawAudioPlaybackMessage(true));
         }
 
@@ -94,9 +125,14 @@ public partial class DriverPage : ContentPage, IOnKeyDown
     protected override void OnDisappearing()
     {
         base.OnDisappearing();
+        _isAppeared = false;
 
-        if (_driver?.DriverType == AppDriverTypeEnum.FM)
+        if (_driverPageViewModel.PageDriver == AppDriverTypeEnum.FM || _driver?.DriverType == AppDriverTypeEnum.FM)
         {
+            if (_driver is RTLSDRFMDriverConnector fmDriver)
+            {
+                fmDriver.SpectrumEnabled = false;
+            }
             WeakReferenceMessenger.Default.Send(new RawAudioPlaybackMessage(false));
         }
     }

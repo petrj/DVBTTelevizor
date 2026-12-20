@@ -23,9 +23,15 @@ namespace DVBTTelevizor.TV
         protected IDemodulator _demodulator = null;
 
         protected SpectrumWorker? _spectrumWorker;
-        private volatile bool _spectrumEnabled = false;
+        protected volatile bool _spectrumEnabled = false;
         private volatile bool _demodulatorPaused = false;
         private const int MaxDemodulatorQueueBytes = 16 * 1024 * 1024;
+
+        public bool SpectrumEnabled
+        {
+            get => _spectrumEnabled;
+            set => _spectrumEnabled = value;
+        }
 
         public event EventHandler OnRawAudioDemodulated;
 
@@ -94,7 +100,7 @@ namespace DVBTTelevizor.TV
             }
         }
 
-        public bool Synced
+        public virtual bool Synced
         {
             get
             {
