@@ -23,6 +23,7 @@ namespace DVBTTelevizor.TV
         protected IDemodulator _demodulator = null;
 
         protected SpectrumWorker? _spectrumWorker;
+        private volatile bool _spectrumEnabled = false;
 
         public event EventHandler OnRawAudioDemodulated;
 
@@ -151,7 +152,10 @@ namespace DVBTTelevizor.TV
             {
                 _demodulator.AddSamples(e.Data, e.Size);
 
-                _spectrumWorker?.AddData(e.Data, e.Size);
+                if (_spectrumEnabled)
+                {
+                    _spectrumWorker?.AddData(e.Data, e.Size);
+                }
 
                 if (RawDataReceived != null)
                 {
@@ -591,49 +595,57 @@ namespace DVBTTelevizor.TV
                 };
             }
 
-            await Task.Delay(1000);
-
-            var res = DVBTDriverSearchProgramResultEnum.NoSignal;
-
-            HasCarrier = 0;
-            HasLock = 0;
-            HasSignal = 0;
-            RFStrengthPercentage = 1;
-
-            LastFreqHasSignal = false;
-
-            for (int at = 0; at < 10; at++)
+            _spectrumEnabled = true;
+            try
             {
-                if (IsOnSpectrumSignal())
+                await Task.Delay(1000);
+
+                var res = DVBTDriverSearchProgramResultEnum.NoSignal;
+
+                HasCarrier = 0;
+                HasLock = 0;
+                HasSignal = 0;
+                RFStrengthPercentage = 1;
+
+                LastFreqHasSignal = false;
+
+                for (int at = 0; at < 10; at++)
                 {
-                    LastFreqHasSignal = true;
+                    if (IsOnSpectrumSignal())
+                    {
+                        LastFreqHasSignal = true;
 
-                    HasCarrier = 1;
-                    HasLock = 1;
-                    HasSignal = 1;
-                    RFStrengthPercentage = 100;
+                        HasCarrier = 1;
+                        HasLock = 1;
+                        HasSignal = 1;
+                        RFStrengthPercentage = 100;
 
-                    res = DVBTDriverSearchProgramResultEnum.OK;
+                        res = DVBTDriverSearchProgramResultEnum.OK;
 
-                    break;
+                        break;
+                    }
+
+                    await Task.Delay(250);
                 }
 
-                await Task.Delay(250);
+                return new DVBTDriverTuneResult()
+                {
+                    Result = res,
+                    SignalState = new DVBTDriverStatus()
+                    {
+                        hasCarrier = HasCarrier,
+                        hasLock = HasLock,
+                        hasSync = (_demodulator != null && _demodulator.Synced) ? (byte)1 : (byte)0,
+                        hasSignal = HasSignal,
+                        SuccessFlag = true,
+                        rfStrengthPercentage = Convert.ToInt64(RFStrengthPercentage)
+                    }
+                };
             }
-
-            return new DVBTDriverTuneResult()
+            finally
             {
-                Result = res,
-                SignalState = new DVBTDriverStatus()
-                {
-                    hasCarrier = HasCarrier,
-                    hasLock = HasLock,
-                    hasSync = (_demodulator != null && _demodulator.Synced) ? (byte)1 : (byte)0,
-                    hasSignal = HasSignal,
-                    SuccessFlag = true,
-                    rfStrengthPercentage = Convert.ToInt64(RFStrengthPercentage)
-                }
-            };
+                _spectrumEnabled = false;
+            }
         }
 
         public Task WaitForBufferPIDs(List<long> PIDs, int readMsTimeout = 500, int msTimeout = 6000)

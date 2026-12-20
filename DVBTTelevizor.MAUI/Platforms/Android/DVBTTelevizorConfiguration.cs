@@ -878,6 +878,30 @@ namespace DVBTTelevizor.MAUI
             }
         }
 
+        public bool FMMono
+        {
+            get
+            {
+                return GetPersistingSettingValue<bool>("FMMono");
+            }
+            set
+            {
+                SavePersistingSettingValue<bool>("FMMono", value);
+            }
+        }
+
+        public bool UseAndroidAudioTrack
+        {
+            get
+            {
+                return GetPersistingSettingValue<bool>("UseAndroidAudioTrack");
+            }
+            set
+            {
+                SavePersistingSettingValue<bool>("UseAndroidAudioTrack", value);
+            }
+        }
+
         public bool TestingMode
         {
             get

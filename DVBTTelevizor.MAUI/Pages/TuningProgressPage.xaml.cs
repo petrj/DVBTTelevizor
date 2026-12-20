@@ -152,6 +152,10 @@ public partial class TuningProgressPage : ContentPage, ITuningPage, IOnKeyDown
 
     private void TuningProgressPage_Disappearing(object? sender, EventArgs e)
     {
+        if (_configuration?.AppDriverType == AppDriverTypeEnum.FM)
+        {
+            WeakReferenceMessenger.Default.Send(new RawAudioPlaybackMessage(false));
+        }
         //_viewModel.State = TuningProgressPageViewModel.TuneStateEnum.Inactive;
     }
 
@@ -270,6 +274,11 @@ public partial class TuningProgressPage : ContentPage, ITuningPage, IOnKeyDown
     protected override void OnAppearing()
     {
         base.OnAppearing();
+
+        if (_configuration?.AppDriverType == AppDriverTypeEnum.FM)
+        {
+            WeakReferenceMessenger.Default.Send(new RawAudioPlaybackMessage(true));
+        }
 
         Title = "Tuning".Translated();
 

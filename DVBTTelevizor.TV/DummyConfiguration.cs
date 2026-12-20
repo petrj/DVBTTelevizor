@@ -86,6 +86,10 @@ namespace DVBTTelevizor.TV
 
         public string RemoteVLCPassword { get; set; } = "123";
 
+        public bool FMMono { get; set; } = false;
+
+        public bool UseAndroidAudioTrack { get; set; } = false;
+
         public ObservableCollection<Channel> GetChannels()
         {
             return new ObservableCollection<Channel>();
@@ -156,6 +160,8 @@ namespace DVBTTelevizor.TV
             dummyConfig.UpdatedTo2026_rev3 = configuration.UpdatedTo2026_rev3;
             dummyConfig.ConfigDirectory = configuration.ConfigDirectory;
             dummyConfig.SledovaniTVResolution = configuration.SledovaniTVResolution;
+            dummyConfig.FMMono = configuration.FMMono;
+            dummyConfig.UseAndroidAudioTrack = configuration.UseAndroidAudioTrack;
 
             return dummyConfig;
         }
@@ -223,6 +229,8 @@ namespace DVBTTelevizor.TV
             configuration.UpdatedTo2026_rev3 = UpdatedTo2026_rev3;
             configuration.ConfigDirectory = ConfigDirectory;
             configuration.SledovaniTVResolution = SledovaniTVResolution;
+            configuration.FMMono = FMMono;
+            configuration.UseAndroidAudioTrack = UseAndroidAudioTrack;
         }
 
         public void ClearChannels()

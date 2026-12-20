@@ -439,6 +439,38 @@
                     <Grid Margin="30,10,10,0">
                         <Grid.RowDefinitions>
                             <RowDefinition Height="*" />
+                        </Grid.RowDefinitions>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="70*" />
+                            <ColumnDefinition Width="30*" />
+                        </Grid.ColumnDefinitions>
+
+                        <BoxView x:Name="FMMonoBoxView" Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="2" BackgroundColor="Transparent" Margin="-5,-5,-5,-5"/>
+
+                        <Label  Grid.Row="0" Grid.Column="0" Text="{local:LngXamlExt Input='FM Mono'}" Style="{DynamicResource LabelStyle}" FontSize="{Binding FontSizeForLabel}"/>
+                        <BoxView Grid.Row="0" Grid.Column="1" Style="{StaticResource BoxViewStyle}"/>
+                        <Switch Grid.Row="0" Grid.Column="1" x:Name="FMMonoSwitch" IsToggled="{Binding FMMono, Mode=TwoWay}" Style="{StaticResource CommonSwitchTextStyle}"/>
+                    </Grid>
+
+                    <Grid Margin="30,10,10,0">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="*" />
+                        </Grid.RowDefinitions>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="70*" />
+                            <ColumnDefinition Width="30*" />
+                        </Grid.ColumnDefinitions>
+
+                        <BoxView x:Name="UseAndroidAudioTrackBoxView" Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="2" BackgroundColor="Transparent" Margin="-5,-5,-5,-5"/>
+
+                        <Label  Grid.Row="0" Grid.Column="0" Text="{local:LngXamlExt Input='Use Android AudioTrack'}" Style="{DynamicResource LabelStyle}" FontSize="{Binding FontSizeForLabel}" IsEnabled="{Binding IsAndroidAudioTrackAvailable}"/>
+                        <BoxView Grid.Row="0" Grid.Column="1" Style="{StaticResource BoxViewStyle}"/>
+                        <Switch Grid.Row="0" Grid.Column="1" x:Name="UseAndroidAudioTrackSwitch" IsToggled="{Binding UseAndroidAudioTrack, Mode=TwoWay}" IsEnabled="{Binding IsAndroidAudioTrackAvailable}" Style="{StaticResource CommonSwitchTextStyle}"/>
+                    </Grid>
+
+                    <Grid Margin="30,10,10,0">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="*" />
                             <RowDefinition Height="*" />
                         </Grid.RowDefinitions>
                         <Grid.ColumnDefinitions>

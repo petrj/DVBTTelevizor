@@ -108,5 +108,7 @@ namespace DVBTTelevizor
         int RemoteVLCPort { get; set; }
         string RemoteVLCPassword { get; set; }
 
+        bool FMMono { get; set; }
+        bool UseAndroidAudioTrack { get; set; }
     }
 }

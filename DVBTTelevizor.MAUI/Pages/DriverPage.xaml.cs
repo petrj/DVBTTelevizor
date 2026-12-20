@@ -77,6 +77,11 @@ public partial class DriverPage : ContentPage, IOnKeyDown
     {
         base.OnAppearing();
 
+        if (_driver?.DriverType == AppDriverTypeEnum.FM)
+        {
+            WeakReferenceMessenger.Default.Send(new RawAudioPlaybackMessage(true));
+        }
+
         Task.Run(async () =>
         {
             WeakReferenceMessenger.Default.Send(new CheckDriversRequestMessage(null));
@@ -84,6 +89,16 @@ public partial class DriverPage : ContentPage, IOnKeyDown
 
         _focusItems.DeFocusAll();
         MainPage.SetToolBarColors(Parent as NavigationPage, Colors.White, Color.FromArgb("#29242a"));
+    }
+
+    protected override void OnDisappearing()
+    {
+        base.OnDisappearing();
+
+        if (_driver?.DriverType == AppDriverTypeEnum.FM)
+        {
+            WeakReferenceMessenger.Default.Send(new RawAudioPlaybackMessage(false));
+        }
     }
 
     public async void OnKeyDown(string key, bool longPress)

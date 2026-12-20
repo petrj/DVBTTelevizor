@@ -35,6 +35,7 @@ namespace DVBTTelevizor.MAUI
             builder.Services.AddSingleton<ITVConfiguration, DVBTTelevizorConfiguration>();
             builder.Services.AddSingleton<ILoggingProvider, LoggerProvider>();
             builder.Services.AddSingleton<IRTLSDRDriverPlatformImplementation, RTLSDRDriverPlatformImplementation>();
+            builder.Services.AddSingleton<IRawPcmPlayer, RawPcmPlayer>();
 
             builder.ConfigureMauiHandlers(handlers =>
 {

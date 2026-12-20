@@ -504,6 +504,42 @@ namespace DVBTTelevizor.MAUI
             }
         }
 
+        public bool FMMono
+        {
+            get
+            {
+                return _configuration.FMMono;
+            }
+            set
+            {
+                _configuration.FMMono = value;
+
+                OnPropertyChanged(nameof(FMMono));
+            }
+        }
+
+        public bool IsAndroidAudioTrackAvailable
+        {
+            get
+            {
+                return OperatingSystem.IsAndroid();
+            }
+        }
+
+        public bool UseAndroidAudioTrack
+        {
+            get
+            {
+                return _configuration.UseAndroidAudioTrack;
+            }
+            set
+            {
+                _configuration.UseAndroidAudioTrack = value;
+
+                OnPropertyChanged(nameof(UseAndroidAudioTrack));
+            }
+        }
+
         public bool AllowRemoteSDR
         {
             get

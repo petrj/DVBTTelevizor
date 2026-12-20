@@ -54,8 +54,12 @@ namespace DVBTTelevizor.MAUI
         private bool _lastTimeHome = false;
 
         private BufferedVLCMediaInput? _vlcRawAudioInput = null;
+        private readonly IRawPcmPlayer _rawPcmPlayer;
+        private volatile bool _nativePcmActive = false;
         private readonly object _rawAudioLock = new object();
-        private volatile bool _rawAudioEnabled = true;
+        private volatile bool _rawAudioEnabled = false;
+
+        private bool UseNativePcmPlayer => _configuration.UseAndroidAudioTrack && _rawPcmPlayer.IsSupported;
 
         private RemoteAccessService.RemoteAccessService _remoteAccessService;
         private List<string> _remoteDevicesConnected = new List<string>();
@@ -140,10 +144,11 @@ namespace DVBTTelevizor.MAUI
         private bool _autostarted = false;
         private bool _epgPageDisappearingHandled = false;
 
-        public MainPage(ILoggingProvider loggingProvider, IPublicDirectoryProvider publicDirectoryProvider, ITVConfiguration tvConfiguration, IRTLSDRDriverPlatformImplementation sdrDriverPlatformImplementation)
+        public MainPage(ILoggingProvider loggingProvider, IPublicDirectoryProvider publicDirectoryProvider, ITVConfiguration tvConfiguration, IRTLSDRDriverPlatformImplementation sdrDriverPlatformImplementation, IRawPcmPlayer rawPcmPlayer)
         {
             _publicDirectoryProvider = publicDirectoryProvider;
             _sdrDriverPlatformImplementation = sdrDriverPlatformImplementation;
+            _rawPcmPlayer = rawPcmPlayer;
             PublicDirectory = publicDirectoryProvider.GetPublicDirectoryPath();
 
             _configuration = tvConfiguration;
@@ -458,6 +463,21 @@ namespace DVBTTelevizor.MAUI
                 UpdateMenu();
             });
 
+            WeakReferenceMessenger.Default.Register<RawAudioPlaybackMessage>(this, (r, m) =>
+            {
+                if (m.Value)
+                {
+                    if (!_rawAudioEnabled)
+                    {
+                        ResetRawAudioInput(keepEnabled: true);
+                    }
+                }
+                else if (PlayingState == PlayingStateEnum.Stopped)
+                {
+                    ResetRawAudioInput(keepEnabled: false);
+                }
+            });
+
             WeakReferenceMessenger.Default.Register<VideoGestureMessage>(this, (r, m) =>
             {
                 MainThread.BeginInvokeOnMainThread(async () =>
@@ -526,8 +546,11 @@ namespace DVBTTelevizor.MAUI
                 if (videoView.MediaPlayer == null)
                     return;
 
-                // checking stopped stream
-                if (!videoView.MediaPlayer.IsPlaying)
+                // checking stopped stream (skip when native AudioTrack is handling RAWPCMAudio)
+                var usingNativePcm = UseNativePcmPlayer &&
+                                     _driver.DVBTDriverStreamType == DriverStreamTypeEnum.RAWPCMAudio &&
+                                     _viewModel.PlayingChannel?.ChannelType != ChannelTypeEnum.SledovaniTV;
+                if (!usingNativePcm && !videoView.MediaPlayer.IsPlaying)
                 {
                     _loggingService.Debug($"CheckStream - stopped media detected");
                     videoView.MediaPlayer.Stop();
@@ -808,7 +831,9 @@ namespace DVBTTelevizor.MAUI
                     break;
                 case AppDriverTypeEnum.FM:
 
-                    _demodulator = new FMDemodulator(_loggingService);
+                    var fmDemodulator = new FMDemodulator(_loggingService);
+                    fmDemodulator.Mono = _configuration.FMMono;
+                    _demodulator = fmDemodulator;
 
                     var startupFreq = _configuration.FMFrequencyKHz*1000>=AudioTools.FMMinFreq && _configuration.FMFrequencyKHz * 1000 <= AudioTools.FMMaxFreq ? Convert.ToInt32(_configuration.FMFrequencyKHz * 1000) : AudioTools.FMMinFreq;
 
@@ -870,7 +895,7 @@ namespace DVBTTelevizor.MAUI
                     break;
             }
 
-            _rawAudioEnabled = true;
+            ResetRawAudioInput(keepEnabled: false);
             _driver.OnRawAudioDemodulated += OnRawAudioDemodulated;
 
             if (_demodulator != null)
@@ -886,11 +911,14 @@ namespace DVBTTelevizor.MAUI
         private void ResetRawAudioInput(bool keepEnabled = false)
         {
             BufferedVLCMediaInput? oldInput;
+            bool stopNativePcm;
             lock (_rawAudioLock)
             {
                 _rawAudioEnabled = keepEnabled;
                 oldInput = _vlcRawAudioInput;
                 _vlcRawAudioInput = null;
+                stopNativePcm = _nativePcmActive;
+                _nativePcmActive = false;
             }
 
             if (oldInput != null)
@@ -898,6 +926,11 @@ namespace DVBTTelevizor.MAUI
                 oldInput.Close();
                 oldInput.ClearBuffer();
                 oldInput.Dispose();
+            }
+
+            if (stopNativePcm)
+            {
+                _rawPcmPlayer.Stop();
             }
         }
 
@@ -985,6 +1018,26 @@ namespace DVBTTelevizor.MAUI
             {
                 if (!_rawAudioEnabled || ed.AudioDescription == null)
                     return;
+
+                if (UseNativePcmPlayer)
+                {
+                    lock (_rawAudioLock)
+                    {
+                        if (!_rawAudioEnabled)
+                            return;
+
+                        var channels = ed.AudioDescription.Channels > 0 ? ed.AudioDescription.Channels : (short)2;
+                        var sampleRate = _driver?.DriverType == AppDriverTypeEnum.FM
+                            ? GetActualFMSampleRate(ed.AudioDescription.SampleRate)
+                            : ed.AudioDescription.SampleRate;
+
+                        _rawPcmPlayer.EnsureStarted(sampleRate, channels);
+                        _nativePcmActive = true;
+                    }
+
+                    _rawPcmPlayer.PushData(ed.Data);
+                    return;
+                }
 
                 BufferedVLCMediaInput input;
                 Media? mediaToPlay = null;
@@ -1658,6 +1711,16 @@ namespace DVBTTelevizor.MAUI
                 }
                 else
                 {
+                    if (_demodulator is FMDemodulator fmDemod)
+                    {
+                        fmDemod.Mono = _configuration.FMMono;
+                    }
+
+                    if (PlayingState == PlayingStateEnum.Stopped && _rawAudioEnabled)
+                    {
+                        ResetRawAudioInput(keepEnabled: false);
+                    }
+
                     await _viewModel.RefreshChannels();
                 }
 
@@ -2223,10 +2286,10 @@ namespace DVBTTelevizor.MAUI
              }
             else
             {
+                ResetRawAudioInput(keepEnabled: false);
 
                 CallWithTimeout(delegate
                 {
-                    ResetRawAudioInput(keepEnabled: false);
                     videoView.MediaPlayer.Stop();
 
                     if (_viewModel.RecordingChannel == null)
@@ -2540,16 +2603,19 @@ namespace DVBTTelevizor.MAUI
                 _refreshGUIEnabled = false;
                 _checkStreamEnabled = false;
 
-                if (shouldMediaStop && videoView.MediaPlayer.IsPlaying)
+                if (shouldMediaStop && (videoView.MediaPlayer.IsPlaying || _nativePcmActive))
                 {
                     //await _driver.Stop(); // setting no PID
+                    ResetRawAudioInput(keepEnabled: false);
 
-                    CallWithTimeout(delegate
+                    if (videoView.MediaPlayer.IsPlaying)
                     {
-                        _loggingService.Debug("Stopping Media player");
-                        ResetRawAudioInput(keepEnabled: false);
-                        videoView.MediaPlayer.Stop();
-                    });
+                        CallWithTimeout(delegate
+                        {
+                            _loggingService.Debug("Stopping Media player");
+                            videoView.MediaPlayer.Stop();
+                        });
+                    }
                 }
 
                 if (channel.ChannelType == ChannelTypeEnum.SledovaniTV)
@@ -2572,6 +2638,10 @@ namespace DVBTTelevizor.MAUI
                     (_driver.DVBTDriverStreamType == DriverStreamTypeEnum.RAWPCMAudio ||
                      _driver.DVBTDriverStreamType == DriverStreamTypeEnum.RAWAACAudio))
                 {
+                    if (_demodulator is FMDemodulator fmDemod)
+                    {
+                        fmDemod.Mono = _configuration.FMMono;
+                    }
                     ResetRawAudioInput(keepEnabled: true);
                 }
 
@@ -2614,6 +2684,8 @@ namespace DVBTTelevizor.MAUI
 
                             WeakReferenceMessenger.Default.Send(new ToastMessage(msg));
 
+                            ResetRawAudioInput(keepEnabled: false);
+                            _viewModel.PlayingChannel = null;
                             _refreshGUIEnabled = true;
                             PlayingState = PlayingStateEnum.Stopped;
                             return;

@@ -1,3 +1,5 @@
+using CommunityToolkit.Mvvm.Messaging;
+using DVBTTelevizor.MAUI.Messages;
 using DVBTTelevizor.TV;
 using LoggerService;
 using static System.Net.Mime.MediaTypeNames;
@@ -60,6 +62,11 @@ public partial class TuningFrequenciesPage : ContentPage, ITuningPage, IOnKeyDow
     {
         base.OnAppearing();
 
+        if (_driver?.DriverType == AppDriverTypeEnum.FM)
+        {
+            WeakReferenceMessenger.Default.Send(new RawAudioPlaybackMessage(true));
+        }
+
         _focusItems.DeFocusAll();
         MainPage.SetToolBarColors(Parent as NavigationPage, Colors.White, Color.FromArgb("#29242a"));
     }
@@ -68,6 +75,11 @@ public partial class TuningFrequenciesPage : ContentPage, ITuningPage, IOnKeyDow
     {
         base.OnDisappearing();
         SaveToConfiguration();
+
+        if (_driver?.DriverType == AppDriverTypeEnum.FM)
+        {
+            WeakReferenceMessenger.Default.Send(new RawAudioPlaybackMessage(false));
+        }
     }
 
     private void SaveToConfiguration()

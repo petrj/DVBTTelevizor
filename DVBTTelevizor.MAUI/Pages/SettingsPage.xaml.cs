@@ -163,6 +163,8 @@ public partial class SettingsPage : ContentPage, IOnKeyDown
             .AddItem(KeyboardFocusableItem.CreateFrom("EnableLogging", new List<View>() { EnableLoggingBoxView, EnableLoggingSwitch }))
             .AddItem(KeyboardFocusableItem.CreateFrom("DebugDrivers", new List<View>() { DebugDriversBoxView, DebugDriversSwitch }))
 
+            .AddItem(KeyboardFocusableItem.CreateFrom("FMMono", new List<View>() { FMMonoBoxView, FMMonoSwitch }))
+            .AddItem(KeyboardFocusableItem.CreateFrom("UseAndroidAudioTrack", new List<View>() { UseAndroidAudioTrackBoxView, UseAndroidAudioTrackSwitch }))
             .AddItem(KeyboardFocusableItem.CreateFrom("RemoteSDR", new List<View>() { RemoteSDRBoxView, RemoteSDRSwitch }))
             .AddItem(KeyboardFocusableItem.CreateFrom("RemoteSDRIP", new List<View>() { RemoteSDRIPBoxView, RemoteSDRIPEntry }))
             .AddItem(KeyboardFocusableItem.CreateFrom("RemoteSDRPort", new List<View>() { RemoteSDRPortBoxView, RemoteSDRportEntry }))
@@ -715,6 +717,17 @@ public partial class SettingsPage : ContentPage, IOnKeyDown
 
                         case "RemoteAccessAppLink":
                             OnRemoteTelevizorLabelTapped(this, null);
+                            break;
+
+                        case "FMMono":
+                            FMMonoSwitch.IsToggled = !FMMonoSwitch.IsToggled;
+                            break;
+
+                        case "UseAndroidAudioTrack":
+                            if (UseAndroidAudioTrackSwitch.IsEnabled)
+                            {
+                                UseAndroidAudioTrackSwitch.IsToggled = !UseAndroidAudioTrackSwitch.IsToggled;
+                            }
                             break;
 
                         case "WriteToExternalDevice":

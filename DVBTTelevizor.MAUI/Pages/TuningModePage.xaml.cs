@@ -57,6 +57,11 @@ public partial class TuningModePage : ContentPage, IOnKeyDown, ITuningPage
     {
         base.OnAppearing();
 
+        if (_driver?.DriverType == AppDriverTypeEnum.FM)
+        {
+            WeakReferenceMessenger.Default.Send(new RawAudioPlaybackMessage(true));
+        }
+
         _focusItems.DeFocusAll();
         MainPage.SetToolBarColors(Parent as NavigationPage, Colors.White, Color.FromArgb("#29242a"));
     }
@@ -64,6 +69,11 @@ public partial class TuningModePage : ContentPage, IOnKeyDown, ITuningPage
     protected override void OnDisappearing()
     {
         base.OnDisappearing();
+
+        if (_driver?.DriverType == AppDriverTypeEnum.FM)
+        {
+            WeakReferenceMessenger.Default.Send(new RawAudioPlaybackMessage(false));
+        }
     }
 
 
