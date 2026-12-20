@@ -21,6 +21,24 @@
             },
             "problemMatcher":  "$msCompile",
             "detail": "Build the MAUI app using dotnet CLI"
+          },
+        {
+            "label": "Clear",
+            "type": "shell",
+            "command": "pwsh",
+            "args": [
+              "-NoProfile",
+              "-ExecutionPolicy", "Bypass",
+              "-File", "${workspaceFolder}/Clear.ps1"
+            ],
+            "windows": {
+              "command": "powershell"
+            },
+            "group": {
+              "kind": "build"
+            },
+            "problemMatcher": [],
+            "detail": "Run Clear.ps1 to remove bin/obj/.vs/packages folders"
           }
     ]
 }

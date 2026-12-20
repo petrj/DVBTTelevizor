@@ -12,6 +12,12 @@
             "preLaunchTask": "maui: Build"
         },
         {
+            "name": "Clear",
+            "type": "powershell",
+            "request": "launch",
+            "script": "${workspaceFolder}/Clear.ps1"
+        },
+        {
             "name": "Debug MAUI Android (moto g54 5G - ZY22JQK88T)",
             "type": "maui",
             "request": "launch",

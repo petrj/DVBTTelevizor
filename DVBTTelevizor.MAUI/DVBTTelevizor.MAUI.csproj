@@ -291,4 +291,22 @@
 	  </None>
 	</ItemGroup>
 
+	<Target Name="CaptureBuildStartTime" BeforeTargets="Build;Install" Condition="'$(_BuildStartTime)' == ''">
+		<PropertyGroup>
+			<_BuildStartTime>$([System.DateTime]::Now.ToString('O'))</_BuildStartTime>
+		</PropertyGroup>
+	</Target>
+
+	<Target Name="PrintBuildTime" AfterTargets="Build;Install">
+		<PropertyGroup>
+			<_BuildDuration>$([System.DateTime]::Now.Subtract($([System.DateTime]::Parse('$(_BuildStartTime)'))).ToString('hh\:mm\:ss\.ff'))</_BuildDuration>
+		</PropertyGroup>
+		<Message Text="=== Build/Deploy finished at $([System.DateTime]::Now.ToString('yyyy-MM-dd HH:mm:ss')) (Duration: $(_BuildDuration)) ===" Importance="high" />
+	</Target>
+
+	<Target Name="Clear">
+		<Exec Condition="$([MSBuild]::IsOSPlatform('Windows'))" Command="powershell -NoProfile -ExecutionPolicy Bypass -File &quot;$(MSBuildProjectDirectory)\..\Clear.ps1&quot;" />
+		<Exec Condition="!$([MSBuild]::IsOSPlatform('Windows'))" Command="pwsh -NoProfile -ExecutionPolicy Bypass -File &quot;$(MSBuildProjectDirectory)/../Clear.ps1&quot;" />
+	</Target>
+
 </Project>

@@ -161,6 +161,7 @@ public partial class SettingsPage : ContentPage, IOnKeyDown
             .AddItem(KeyboardFocusableItem.CreateFrom("SelectLanguage", new List<View>() { LanguageBoxView, LanguagePicker }))
 
             .AddItem(KeyboardFocusableItem.CreateFrom("EnableLogging", new List<View>() { EnableLoggingBoxView, EnableLoggingSwitch }))
+            .AddItem(KeyboardFocusableItem.CreateFrom("UDPIPLogging", new List<View>() { UDPIPLoggingBoxView, UDPIPEntry }))
             .AddItem(KeyboardFocusableItem.CreateFrom("DebugDrivers", new List<View>() { DebugDriversBoxView, DebugDriversSwitch }))
 
             .AddItem(KeyboardFocusableItem.CreateFrom("FMMono", new List<View>() { FMMonoBoxView, FMMonoSwitch }))
@@ -173,8 +174,6 @@ public partial class SettingsPage : ContentPage, IOnKeyDown
             .AddItem(KeyboardFocusableItem.CreateFrom("RemoteVLCIP", new List<View>() { RemoteVLCIPBoxView, RemoteVLCIPEntry }))
             .AddItem(KeyboardFocusableItem.CreateFrom("RemoteVLCPort", new List<View>() { RemoteVLCPortBoxView, RemoteVLCportEntry }))
             .AddItem(KeyboardFocusableItem.CreateFrom("RemoteVLCPassword", new List<View>() { RemoteVLCPasswordBoxView, RemoteVLCPasswordEntry }))
-
-            .AddItem(KeyboardFocusableItem.CreateFrom("UDPIPLogging", new List<View>() { UDPIPLoggingBoxView, UDPIPEntry }))
 
             .AddItem(KeyboardFocusableItem.CreateFrom("SledovaniTVEnabled", new List<View>() { SledovaniTVEnabledBoxView, SledovaniTVSwitch }))
             .AddItem(KeyboardFocusableItem.CreateFrom("SledovaniTVUserName", new List<View>() { SledovaniTVUserNameBoxView, SledovaniTVUserNameEntry }))
@@ -190,7 +189,6 @@ public partial class SettingsPage : ContentPage, IOnKeyDown
             .AddItem(KeyboardFocusableItem.CreateFrom("SledovaniTVShowDevice", new List<View>() { SledovaniTVShowDeviceBoxView, SledovaniTVShowPairedDeviceSwitch }))
             .AddItem(KeyboardFocusableItem.CreateFrom("SledovaniTVDeviceID", new List<View>() { SledovaniTVDeviceIDBoxView, SledovaniTVDeviceIDEntry }))
             .AddItem(KeyboardFocusableItem.CreateFrom("SledovaniTVDevicePassword", new List<View>() { SledovaniTVDevicePasswordBoxView, SledovaniTVDevicePasswordEntry }))
-
 
             .AddItem(KeyboardFocusableItem.CreateFrom("SledovaniTVUnpairButton", new List<View>() { SledovaniTVUnPairButton }))
 
