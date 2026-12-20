@@ -478,6 +478,15 @@ namespace DVBTTelevizor.MAUI
                 }
             });
 
+            WeakReferenceMessenger.Default.Register<StopStreamMessage>(this, (r, m) =>
+            {
+                MainThread.BeginInvokeOnMainThread(async () =>
+                {
+                    await ActionStop(true);
+                    WeakReferenceMessenger.Default.Send(new StopPlayInBackgroundNotificationMessage(null));
+                });
+            });
+
             WeakReferenceMessenger.Default.Register<VideoGestureMessage>(this, (r, m) =>
             {
                 MainThread.BeginInvokeOnMainThread(async () =>
@@ -1057,7 +1066,8 @@ namespace DVBTTelevizor.MAUI
                         _vlcRawAudioInput = new BufferedVLCMediaInput
                         {
                             MaxDataRequestSize = 32768u,
-                            FrameAlignment = channels * 2
+                            FrameAlignment = channels * 2,
+                            MaxQueuedChunks = 256
                         };
 
                         var mediaOptions = new[]
@@ -1065,10 +1075,8 @@ namespace DVBTTelevizor.MAUI
                             ":demux=rawaud",
                             $":rawaud-channels={channels}",
                             $":rawaud-samplerate={sampleRate}",
-                            ":live-caching=250",
-                            ":file-caching=250",
-                            ":clock-jitter=0",
-                            ":clock-synchro=0",
+                            ":live-caching=600",
+                            ":file-caching=600",
                             ":rawaud-fourcc=s16l"
                         };
 
