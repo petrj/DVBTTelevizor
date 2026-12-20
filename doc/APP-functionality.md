@@ -124,6 +124,7 @@ iqsrc://-a 127.0.0.1 -p "<port>" -s "<samplerate>"
   - `_commandWorker` (`CommandWorkerThreadLoop`): sends control commands (`SetFrequency`, `SetSampleRate`, `SetGain`, `SetGainMode`, `SetAGCMode`, `SetIfGain`, `SetDirectSampling`, `SetFrequencyCorrection`).
 - **IQ format:** interleaved unsigned 8-bit samples `[I0, Q0, I1, Q1, ...]`, range `0..255`, DC center around `127`/`128`.
 - `RTLSDRFMDriverConnector.Connect()` sets `_driver.Settings.SDRSampleRate = AudioTools.FMSampleRate` (`1,000,000 Hz`), sends tuning/sample-rate commands, and recreates `_spectrumWorker` with the FM sample rate.
+- **Demodulator pause & backpressure (`RTLSDRDriverConnector`):** `Stop()` and `StopStream()` set `_demodulatorPaused = true` and call `_demodulator?.Clear()` so IQ samples are not queued while playback is stopped or an online (`SledovaniTV`) channel is playing. `Connect()`, `StartStream()`, `Tune()`, and `RawAudioPlaybackMessage(true)` (when stopped) resume feeding. `OnDataReceived` also enforces `MaxDemodulatorQueueBytes` (`16 MB`) on `_demodulator.QueueSize` to prevent unbounded memory growth if demodulation falls behind under CPU load.
 
 ### 3.4 Signal Detection & Spectrum (`SpectrumWorker`)
 
@@ -187,6 +188,7 @@ When `Mono == false` (default):
   - Executes `LowPassRDS` + `FMDemodulateRDS` on the 102,400-byte IQ buffer.
   - Filters pilot and RDS subcarrier with double-precision biquads and PLL tracking.
 - Raises `OnServiceFound` (`FMServiceFoundEventArgs`) once per tune when RDS is detected and `OnDynamicLabelChanged` when new RadioText arrives.
+- `MainPage.OnDynamicLabelChanged` and `MainPage.OnSlideShowChanged` ignore events when the active channel is `SledovaniTV`, and `OnDynamicLabelChanged` dispatches `NotifyChanges()` / `NotifyChannelChange()` onto `MainThread`.
 
 ---
 
@@ -212,18 +214,31 @@ Global LibVLC options:
 - Returns `0` cleanly on `Close()` / EOF.
 - Managed via `MainPage.ResetRawAudioInput(...)`, which closes, clears, and disposes the input on stop, driver disconnect, driver switch, and channel changes.
 
-### 5.3 FM PCM Playback vs. DAB AAC Playback
+### 5.3 FM PCM Playback vs. DAB AAC Playback (LibVLC)
 
 | Setting | FM (`ProcessPCMAudioData`) | DAB (`ProcessAACAudioData`) |
 | --- | --- | --- |
 | Demuxer | `rawaud` (`s16l`) | `aac` (ADTS frames) |
 | Sample rate passed to VLC | `90,909 Hz` (via `GetActualFMSampleRate`) | ADTS header rate |
 | `MaxDataRequestSize` | `32,768` bytes | `8,192` bytes |
+| `MaxQueuedChunks` | `256` | `128` |
 | `FrameAlignment` | `channels * 2` (`4` stereo / `2` mono) | `1` |
-| `:live-caching` | `400 ms` | `0 ms` |
-| `:file-caching` | `400 ms` | `0 ms` |
+| `:live-caching` | `600 ms` | `200 ms` |
+| `:file-caching` | `600 ms` | `200 ms` |
 
-### 5.4 WAV Recording (`RTLSDRFMDriverConnector`)
+### 5.4 Native Android Audio (`AndroidAudioTrackPlayer` / `IRawPcmPlayer`)
+
+- When `UseAndroidAudioTrack` is enabled on Android (`UseNativePcmPlayer`), `ProcessPCMAudioData` routes FM PCM directly to `AndroidAudioTrackPlayer` (`Android.Media.AudioTrack`, `Encoding.Pcm16bit`, buffer `max(6 × minBuf, 350 ms)`, `MaxQueuedChunks = 128`) instead of LibVLC `rawaud`, reducing CPU overhead on Android TV devices.
+- `FMDemodulator.Mono` is synchronized with `_configuration.FMMono` during driver initialization, `OnAppearing`, and `ActionPlay`.
+- `RawAudioPlaybackMessage` enables/disables raw audio output for tuning and driver pages (`TuningModePage`, `TuningFrequenciesPage`, `TuningProgressPage`, `DriverPage`) and resumes `_driver.StartStream()` when stopped.
+
+### 5.5 Stream Monitoring & Startup Guards (`CheckStream` / `RefreshGUI` / `ActionPlay`)
+
+- `CheckStream()` skips `MediaPlayer.Stop()` / `Play()` restarts when `UseNativePcmPlayer` is active for `RAWPCMAudio`, when waiting for the first raw audio frame (`_vlcRawAudioInput == null`), or while `MediaPlayer.State` is `VLCState.Opening` or `VLCState.Buffering` (preventing DAB startup interruptions).
+- `RefreshGUI()` skips `FixVideo(true)` for audio-only raw streams (`RAWPCMAudio` / `RAWAACAudio`, excluding `SledovaniTV`).
+- `ActionPlay()` preserves `_media` for `RAWPCMAudio` / `RAWAACAudio` streams so it does not overwrite a `Media` already created on the demodulator thread.
+
+### 5.6 WAV Recording (`RTLSDRFMDriverConnector`)
 
 - `StartRecording(path)` generates `yyyyMMdd_HHmmss_<freq>.wav`.
 - `OnDataDemodulated` lazily creates a `Wave` file (correcting `96,000 Hz` → `90,909 Hz`) and appends `dargs.Data` via `WriteSampleData`.
