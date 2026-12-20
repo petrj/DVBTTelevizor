@@ -53,7 +53,9 @@ namespace DVBTTelevizor.MAUI
         private bool _fixVideoNeeded = false;
         private bool _lastTimeHome = false;
 
-        private VLCMediaInput _vlcRawAudioInput = null;
+        private BufferedVLCMediaInput? _vlcRawAudioInput = null;
+        private readonly object _rawAudioLock = new object();
+        private volatile bool _rawAudioEnabled = true;
 
         private RemoteAccessService.RemoteAccessService _remoteAccessService;
         private List<string> _remoteDevicesConnected = new List<string>();
@@ -868,6 +870,7 @@ namespace DVBTTelevizor.MAUI
                     break;
             }
 
+            _rawAudioEnabled = true;
             _driver.OnRawAudioDemodulated += OnRawAudioDemodulated;
 
             if (_demodulator != null)
@@ -880,10 +883,43 @@ namespace DVBTTelevizor.MAUI
         }
 
 
+        private void ResetRawAudioInput(bool keepEnabled = false)
+        {
+            BufferedVLCMediaInput? oldInput;
+            lock (_rawAudioLock)
+            {
+                _rawAudioEnabled = keepEnabled;
+                oldInput = _vlcRawAudioInput;
+                _vlcRawAudioInput = null;
+            }
+
+            if (oldInput != null)
+            {
+                oldInput.Close();
+                oldInput.ClearBuffer();
+                oldInput.Dispose();
+            }
+        }
+
+        private static int GetActualFMSampleRate(int reportedSampleRate)
+        {
+            // RTLSDR.FM 1.5.3 FMDemodulator.LowPassWithMove decimates 1,000,000 Hz IQ by
+            // Convert.ToInt32(1000000.0 / 96000.0 + 1.0) = 11 -> actual rate is 90,909 Hz.
+            if (reportedSampleRate == 96000)
+            {
+                return (int)Math.Round((double)AudioTools.FMSampleRate / 11.0);
+            }
+
+            return reportedSampleRate;
+        }
+
         private void ProcessAACAudioData(AACDataDemodulatedEventArgs ed)
         {
             try
             {
+                if (!_rawAudioEnabled)
+                    return;
+
                 // Combine ADTS header and AAC payload into a single buffer before sending to the player/UDP.
                 var adtsHeaderLength = ed.ADTSHeader?.Length ?? 0;
                 var dataLength = ed.Data?.Length ?? 0;
@@ -897,28 +933,44 @@ namespace DVBTTelevizor.MAUI
                     Buffer.BlockCopy(ed.Data, 0, adtsFrame, adtsHeaderLength, dataLength);
                 }
 
-                if (_vlcRawAudioInput == null)
+                BufferedVLCMediaInput input;
+                Media? mediaToPlay = null;
+
+                lock (_rawAudioLock)
                 {
-                    _vlcRawAudioInput = new VLCMediaInput();
-                    _vlcRawAudioInput.MaxDataRequestSize = 8192;
+                    if (!_rawAudioEnabled)
+                        return;
 
-
-                    var mediaOptions = new[]
+                    if (_vlcRawAudioInput == null)
+                    {
+                        _vlcRawAudioInput = new BufferedVLCMediaInput
                         {
-                        ":demux=aac",
-                        ":live-caching=0",
-                        ":network-caching=0",
-                        ":file-caching=0",
-                        ":sout-mux-caching=0"
-                    };
+                            MaxDataRequestSize = 8192u,
+                            FrameAlignment = 1
+                        };
 
-                    _media = new Media(_LibVLC, _vlcRawAudioInput, mediaOptions);
+                        var mediaOptions = new[]
+                        {
+                            ":demux=aac",
+                            ":live-caching=0",
+                            ":network-caching=0",
+                            ":file-caching=0",
+                            ":sout-mux-caching=0"
+                        };
 
-                    _mediaPlayer.Play(_media);
+                        mediaToPlay = new Media(_LibVLC, _vlcRawAudioInput, mediaOptions);
+                        _media = mediaToPlay;
+                    }
+
+                    input = _vlcRawAudioInput;
                 }
 
-                _vlcRawAudioInput.PushData(adtsFrame);
+                input.PushData(adtsFrame);
 
+                if (mediaToPlay != null)
+                {
+                    _mediaPlayer?.Play(mediaToPlay);
+                }
             }
             catch (Exception ex)
             {
@@ -931,30 +983,55 @@ namespace DVBTTelevizor.MAUI
         {
             try
             {
-                    if (_vlcRawAudioInput ==null)
-                    {
-                        _vlcRawAudioInput = new VLCMediaInput();
-                    _vlcRawAudioInput.MaxDataRequestSize = 384000u;
+                if (!_rawAudioEnabled || ed.AudioDescription == null)
+                    return;
 
-                    var mediaOptions = new[]
-                            {
+                BufferedVLCMediaInput input;
+                Media? mediaToPlay = null;
+
+                lock (_rawAudioLock)
+                {
+                    if (!_rawAudioEnabled)
+                        return;
+
+                    if (_vlcRawAudioInput == null)
+                    {
+                        var channels = ed.AudioDescription.Channels > 0 ? ed.AudioDescription.Channels : (short)2;
+                        var sampleRate = _driver?.DriverType == AppDriverTypeEnum.FM
+                            ? GetActualFMSampleRate(ed.AudioDescription.SampleRate)
+                            : ed.AudioDescription.SampleRate;
+
+                        _vlcRawAudioInput = new BufferedVLCMediaInput
+                        {
+                            MaxDataRequestSize = 32768u,
+                            FrameAlignment = channels * 2
+                        };
+
+                        var mediaOptions = new[]
+                        {
                             ":demux=rawaud",
-                            $":rawaud-channels={ed.AudioDescription.Channels}",
-                            $":rawaud-samplerate={ed.AudioDescription.SampleRate}",
-                            ":live-caching=50",
-                            ":file-caching=50",
+                            $":rawaud-channels={channels}",
+                            $":rawaud-samplerate={sampleRate}",
+                            ":live-caching=250",
+                            ":file-caching=250",
                             ":clock-jitter=0",
                             ":clock-synchro=0",
                             ":rawaud-fourcc=s16l"
                         };
 
-                    _media = new Media(_LibVLC, _vlcRawAudioInput, mediaOptions);
+                        mediaToPlay = new Media(_LibVLC, _vlcRawAudioInput, mediaOptions);
+                        _media = mediaToPlay;
+                    }
 
-                    _mediaPlayer.Play(_media);
+                    input = _vlcRawAudioInput;
                 }
 
-                _vlcRawAudioInput.PushData(ed.Data);
+                input.PushData(ed.Data);
 
+                if (mediaToPlay != null)
+                {
+                    _mediaPlayer?.Play(mediaToPlay);
+                }
             }
             catch (Exception ex)
             {
@@ -1594,6 +1671,7 @@ namespace DVBTTelevizor.MAUI
 
         private async Task DisconnectDriver()
         {
+            ResetRawAudioInput(keepEnabled: false);
             if (_driver != null)
             {
                 _driver.OnRawAudioDemodulated -= OnRawAudioDemodulated;
@@ -2148,6 +2226,7 @@ namespace DVBTTelevizor.MAUI
 
                 CallWithTimeout(delegate
                 {
+                    ResetRawAudioInput(keepEnabled: false);
                     videoView.MediaPlayer.Stop();
 
                     if (_viewModel.RecordingChannel == null)
@@ -2468,14 +2547,32 @@ namespace DVBTTelevizor.MAUI
                     CallWithTimeout(delegate
                     {
                         _loggingService.Debug("Stopping Media player");
+                        ResetRawAudioInput(keepEnabled: false);
                         videoView.MediaPlayer.Stop();
                     });
                 }
 
                 if (channel.ChannelType == ChannelTypeEnum.SledovaniTV)
                 {
-                    // no driver tuning needed
+                    // no driver tuning needed; stop any active SDR/TV driver stream and raw audio input
                     shouldDriverPlay = false;
+                    if (shouldMediaPlay)
+                    {
+                        ResetRawAudioInput(keepEnabled: false);
+                        if (_viewModel.RecordingChannel == null)
+                        {
+                            CallWithTimeout(delegate
+                            {
+                                _driver.Stop();
+                            });
+                        }
+                    }
+                }
+                else if (shouldMediaPlay &&
+                    (_driver.DVBTDriverStreamType == DriverStreamTypeEnum.RAWPCMAudio ||
+                     _driver.DVBTDriverStreamType == DriverStreamTypeEnum.RAWAACAudio))
+                {
+                    ResetRawAudioInput(keepEnabled: true);
                 }
 
                 if (shouldDriverPlay)
@@ -4154,7 +4251,7 @@ namespace DVBTTelevizor.MAUI
 
                 case "menuChangeDriver":
                     await ActionStop(true);
-                    _vlcRawAudioInput = null;
+                    ResetRawAudioInput(keepEnabled: false);
                     //await _viewModel.ChangeDriver(menuItem.DriverType);
                     break;
 

@@ -50,8 +50,18 @@ namespace DVBTTelevizor.TV
                 {
                     if ((_wave == null) && (dargs.AudioDescription != null))
                     {
+                        // RTLSDR.FM 1.5.3 FMDemodulator.LowPassWithMove decimates 1,000,000 Hz IQ by 11 -> 90,909 Hz actual rate.
+                        var audioDesc = dargs.AudioDescription.SampleRate == 96000
+                            ? new AudioDataDescription()
+                            {
+                                BitsPerSample = dargs.AudioDescription.BitsPerSample,
+                                Channels = dargs.AudioDescription.Channels,
+                                SampleRate = (int)Math.Round((double)AudioTools.FMSampleRate / 11.0)
+                            }
+                            : dargs.AudioDescription;
+
                         _wave = new Wave();
-                        _wave.CreateWaveFile(_waveFileName, dargs.AudioDescription);
+                        _wave.CreateWaveFile(_waveFileName, audioDesc);
                     }
                     if (_wave != null && dargs.Data != null)
                     {
