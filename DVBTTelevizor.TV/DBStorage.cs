@@ -180,7 +180,7 @@ namespace DVBTTelevizor.TV
 
                 if (channel == null)
                 {
-                    _log.Debug($"[DBStorage] Channel not found for key {channelKey}");
+                    //_log.Debug($"[DBStorage] Channel not found for key {channelKey}");
                     continue;
                 }
 

@@ -24,6 +24,8 @@ namespace DVBTTelevizor.TV
 
         protected SpectrumWorker? _spectrumWorker;
         private volatile bool _spectrumEnabled = false;
+        private volatile bool _demodulatorPaused = false;
+        private const int MaxDemodulatorQueueBytes = 16 * 1024 * 1024;
 
         public event EventHandler OnRawAudioDemodulated;
 
@@ -150,7 +152,10 @@ namespace DVBTTelevizor.TV
 
             if (_demodulator != null && e.Size>0)
             {
-                _demodulator.AddSamples(e.Data, e.Size);
+                if (!_demodulatorPaused && _demodulator.QueueSize < MaxDemodulatorQueueBytes)
+                {
+                    _demodulator.AddSamples(e.Data, e.Size);
+                }
 
                 if (_spectrumEnabled)
                 {
@@ -356,6 +361,7 @@ namespace DVBTTelevizor.TV
 
             _connecting = true;
             _disconnecting = false;
+            _demodulatorPaused = false;
 
             Task.Run(() =>
             {
@@ -524,20 +530,26 @@ namespace DVBTTelevizor.TV
 
         public void StartStream()
         {
+            _demodulatorPaused = false;
         }
 
         public Task<bool> Stop()
         {
+            _demodulatorPaused = true;
+            _demodulator?.Clear();
             return Task.Run(() => { return true; });
         }
 
         public void StopStream()
         {
+            _demodulatorPaused = true;
+            _demodulator?.Clear();
         }
 
         public Task<DVBTDriverResponse> Tune(long frequency, long bandwidth, int deliverySystem)
         {
             _log.Info($"RTL SDR driver: Tuning {frequency}");
+            _demodulatorPaused = false;
 
             return Task.Run(() =>
             {

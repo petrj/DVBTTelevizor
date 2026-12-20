@@ -471,6 +471,10 @@ namespace DVBTTelevizor.MAUI
                     {
                         ResetRawAudioInput(keepEnabled: true);
                     }
+                    if (PlayingState == PlayingStateEnum.Stopped)
+                    {
+                        _driver?.StartStream();
+                    }
                 }
                 else if (PlayingState == PlayingStateEnum.Stopped)
                 {
@@ -555,13 +559,21 @@ namespace DVBTTelevizor.MAUI
                 if (videoView.MediaPlayer == null)
                     return;
 
-                // checking stopped stream (skip when native AudioTrack is handling RAWPCMAudio)
+                // checking stopped stream (skip when native AudioTrack is handling RAWPCMAudio,
+                // when raw audio input has not received its first frame yet, or while LibVLC is opening/buffering)
+                var isRawAudioStream = (_driver.DVBTDriverStreamType == DriverStreamTypeEnum.RAWPCMAudio ||
+                                        _driver.DVBTDriverStreamType == DriverStreamTypeEnum.RAWAACAudio) &&
+                                       _viewModel.PlayingChannel?.ChannelType != ChannelTypeEnum.SledovaniTV;
                 var usingNativePcm = UseNativePcmPlayer &&
                                      _driver.DVBTDriverStreamType == DriverStreamTypeEnum.RAWPCMAudio &&
                                      _viewModel.PlayingChannel?.ChannelType != ChannelTypeEnum.SledovaniTV;
-                if (!usingNativePcm && !videoView.MediaPlayer.IsPlaying)
+                var waitingForRawAudio = isRawAudioStream && _vlcRawAudioInput == null;
+                var mediaState = videoView.MediaPlayer.State;
+                var isOpeningOrBuffering = mediaState == VLCState.Opening || mediaState == VLCState.Buffering;
+
+                if (!usingNativePcm && !waitingForRawAudio && !isOpeningOrBuffering && !videoView.MediaPlayer.IsPlaying)
                 {
-                    _loggingService.Debug($"CheckStream - stopped media detected");
+                    _loggingService.Debug($"CheckStream - stopped media detected (state: {mediaState})");
                     videoView.MediaPlayer.Stop();
                     videoView.MediaPlayer.Play();
                 }
@@ -994,9 +1006,9 @@ namespace DVBTTelevizor.MAUI
                         var mediaOptions = new[]
                         {
                             ":demux=aac",
-                            ":live-caching=0",
+                            ":live-caching=200",
                             ":network-caching=0",
-                            ":file-caching=0",
+                            ":file-caching=200",
                             ":sout-mux-caching=0"
                         };
 
@@ -1102,7 +1114,8 @@ namespace DVBTTelevizor.MAUI
 
         private void OnSlideShowChanged(object? sender, EventArgs e)
         {
-            if (_viewModel.PlayingChannel == null)
+            if (_viewModel.PlayingChannel == null ||
+                _viewModel.PlayingChannel.ChannelType == ChannelTypeEnum.SledovaniTV)
             {
                 return;
             }
@@ -1130,25 +1143,30 @@ namespace DVBTTelevizor.MAUI
 
             if (e is DynamicLabelChangedEventArgs dea)
             {
-                if (_viewModel.PlayingChannel == null)
+                var playingChannel = _viewModel.PlayingChannel;
+                if (playingChannel == null ||
+                    playingChannel.ChannelType == ChannelTypeEnum.SledovaniTV)
                 {
                     return;
                 }
 
-                _viewModel.PlayingChannel.SetCurrentEvent(new EPGCurrentEvent()
+                playingChannel.SetCurrentEvent(new EPGCurrentEvent()
                 {
                      CurrentEventItem = new MPEGTS.EventItem()
                      {
                           EventId = 0,
                            EventName = dea.Label,
-                            ServiceId = Convert.ToInt32(_viewModel.PlayingChannel.ProgramMapPID),
+                            ServiceId = Convert.ToInt32(playingChannel.ProgramMapPID),
                              StartTime = DateTime.Now.Date,
                              FinishTime = DateTime.Now.Date.AddDays(1).AddSeconds(-1)
                      }
                 });
 
-                _viewModel.PlayingChannel.NotifyChanges();
-                _viewModel.NotifyChannelChange();
+                MainThread.BeginInvokeOnMainThread(() =>
+                {
+                    playingChannel.NotifyChanges();
+                    _viewModel.NotifyChannelChange();
+                });
             }
 
         }
@@ -1594,7 +1612,14 @@ namespace DVBTTelevizor.MAUI
                     if (_fixVideoNeeded && PlayingState != PlayingStateEnum.Stopped)
                     {
                         _fixVideoNeeded = false;
-                        await FixVideo(true);
+                        var isAudioOnlyRaw = _driver != null &&
+                                             (_driver.DVBTDriverStreamType == DriverStreamTypeEnum.RAWPCMAudio ||
+                                              _driver.DVBTDriverStreamType == DriverStreamTypeEnum.RAWAACAudio) &&
+                                             _viewModel.PlayingChannel?.ChannelType != ChannelTypeEnum.SledovaniTV;
+                        if (!isAudioOnlyRaw)
+                        {
+                            await FixVideo(true);
+                        }
                     }
 
                     _loggingService.Info("RefreshGUI completed");
@@ -2749,7 +2774,12 @@ namespace DVBTTelevizor.MAUI
 
                 if (shouldMediaPlay)
                 {
-                    _media = null;
+                    if (channel.ChannelType == ChannelTypeEnum.SledovaniTV ||
+                        (_driver.DVBTDriverStreamType != DriverStreamTypeEnum.RAWPCMAudio &&
+                         _driver.DVBTDriverStreamType != DriverStreamTypeEnum.RAWAACAudio))
+                    {
+                        _media = null;
+                    }
 
                     if (channel.ChannelType == ChannelTypeEnum.SledovaniTV)
                     {
