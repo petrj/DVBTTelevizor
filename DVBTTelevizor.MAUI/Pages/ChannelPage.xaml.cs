@@ -94,6 +94,29 @@ public partial class ChannelPage : ContentPage, IOnKeyDown
         }
     }
 
+    private async void OnUrlTapped(object sender, EventArgs e)
+    {
+        try
+        {
+            var ch = _channelPageViewModel.Channel;
+            if (ch == null)
+                return;
+
+            if (!Uri.TryCreate(ch.Url, UriKind.Absolute, out var uri))
+                return;
+
+            await Share.Default.RequestAsync(new ShareTextRequest
+            {
+                Uri = uri.AbsoluteUri,
+                Title = ch.Name
+            });
+        }
+        catch (Exception ex)
+        {
+            _loggingService?.Error(ex);
+        }
+    }
+
     private void ShowMenu()
     {
         MainMenu.MenuVisible =
@@ -424,7 +447,8 @@ public partial class ChannelPage : ContentPage, IOnKeyDown
             .AddItem(KeyboardFocusableItem.CreateFrom("Number", new List<View>() { NumberBoxView, EntryNumber }))
             .AddItem(KeyboardFocusableItem.CreateFrom("Up", new List<View>() { ButtonUp }))
             .AddItem(KeyboardFocusableItem.CreateFrom("Down", new List<View>() { ButtonDown }))
-            .AddItem(KeyboardFocusableItem.CreateFrom("Favorite", new List<View>() { FavoriteSwitch }))
+            .AddItem(KeyboardFocusableItem.CreateFrom("Favorite", new List<View>() { FavoriteBoxView, FavoriteSwitch }))
+            .AddItem(KeyboardFocusableItem.CreateFrom("Url", new List<View>() { UrlBoxView, UrlLabel }))
             .AddItem(KeyboardFocusableItem.CreateFrom("MapPID", new List<View>() { MapPIDBoxView }))
             .AddItem(KeyboardFocusableItem.CreateFrom("Position", new List<View>() { PositionBoxView }))
             .AddItem(KeyboardFocusableItem.CreateFrom("Audio", new List<View>() { ButtonChangeAudio }))
@@ -555,6 +579,9 @@ public partial class ChannelPage : ContentPage, IOnKeyDown
                             break;
                         case "Position":
                             OnPositionTapped(this, new EventArgs());
+                            break;
+                        case "Url":
+                            OnUrlTapped(this, new EventArgs());
                             break;
                         case "Favorite":
                             FavoriteSwitch.IsToggled = !FavoriteSwitch.IsToggled;

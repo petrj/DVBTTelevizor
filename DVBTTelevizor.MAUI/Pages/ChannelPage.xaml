@@ -162,6 +162,27 @@
 
                 <BoxView Style="{DynamicResource SeparatorBoxViewStyle}" ></BoxView>
 
+                <Grid RowSpacing="0" Margin="10,10,10,10">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+
+                    <BoxView x:Name="UrlBoxView" Grid.Row="0" Grid.Column="0" Grid.RowSpan="2" BackgroundColor="Transparent" Margin="-5,-5,-5,-5"/>
+
+                    <Label Grid.Row="0" Grid.Column="0"  Margin="0,0,10,0" Text="{local:LngXamlExt Input='Url'}" Style="{DynamicResource CaptionStyle}" FontSize="{Binding FontSizeForCaption}"  />
+                    <Label Grid.Row="1" Grid.Column="0" x:Name="UrlLabel" Margin="10,0,10,10" Text="{Binding Channel.Url}" HorizontalOptions="End" VerticalTextAlignment="End" Style="{DynamicResource LabelStyle}" FontSize="{Binding FontSizeForLabel}" LineBreakMode="TailTruncation" MaxLines="1">
+                        <Label.GestureRecognizers>
+                            <TapGestureRecognizer Tapped="OnUrlTapped" NumberOfTapsRequired="1" />
+                        </Label.GestureRecognizers>
+                    </Label>
+                </Grid>
+
+                <BoxView Style="{DynamicResource SeparatorBoxViewStyle}" ></BoxView>
+
                 <Label Margin="10,0,10,0" Text="{local:LngXamlExt Input='Frequency'}" Style="{DynamicResource CaptionStyle}" FontSize="{Binding FontSizeForCaption}"  />
                 <Label Margin="10,0,10,10" Text="{Binding Channel.FrequencyLabel}" HorizontalOptions="End" VerticalTextAlignment="End" Style="{DynamicResource LabelStyle}" FontSize="{Binding FontSizeForLabel}" />
 
