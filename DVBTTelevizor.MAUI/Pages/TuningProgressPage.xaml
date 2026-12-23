@@ -236,8 +236,7 @@
           ItemsSource="{Binding Channels}"
           CachingStrategy="RecycleElement"
           Style="{StaticResource ListViewStyle}"
-          SelectionMode="None"
-          SelectedItem="{Binding SelectedChannel, Mode=TwoWay}">
+          SelectionMode="None">
 
             <ListView.ItemTemplate>
                 <DataTemplate>

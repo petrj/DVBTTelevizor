@@ -76,21 +76,21 @@ public partial class TuningProgressPage : ContentPage, ITuningPage, IOnKeyDown
 
         WeakReferenceMessenger.Default.Register<ChannelHasBeenAddedMessage>(this, (r, m) =>
         {
-            MainThread.BeginInvokeOnMainThread(() =>
-            {
-                try
-                {
-                    var lastChannel = _viewModel.Channels.Last();
-                    if (lastChannel != null)
-                    {
-                        ChannelsListView.ScrollTo(lastChannel, ScrollToPosition.MakeVisible, false);
-                    }
-                }
-                catch (Exception ex)
-                {
-                    _loggingService.Error(ex);
-                }
-            });
+            //MainThread.BeginInvokeOnMainThread(() =>
+            //{
+            //    try
+            //    {
+            //        var lastChannel = _viewModel.Channels.Last();
+            //        if (lastChannel != null)
+            //        {
+            //            ChannelsListView.ScrollTo(lastChannel, ScrollToPosition.MakeVisible, false);
+            //        }
+            //    }
+            //    catch (Exception ex)
+            //    {
+            //        _loggingService.Error(ex);
+            //    }
+            //});
         });
 
         WeakReferenceMessenger.Default.Register<StartTuneMessage>(this, (r, m) =>

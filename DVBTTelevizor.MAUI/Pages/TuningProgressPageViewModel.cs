@@ -307,6 +307,9 @@ namespace DVBTTelevizor.MAUI
         {
             _loggingService.Info("TuningProgressPageViewModel_ChannelFound");
 
+            var channelAlreadyTuned = false;
+            var channelAlreadySaved = false;
+
             try
             {
                 await MainThread.InvokeOnMainThreadAsync(() =>
@@ -316,7 +319,6 @@ namespace DVBTTelevizor.MAUI
                         var configChannels = _dbStorage?.GetChannels();
 
                         // looking for the same channel
-                        var channelAlreadySaved = false;
                         foreach (var configChannel in configChannels)
                         {
                             if (
@@ -331,7 +333,6 @@ namespace DVBTTelevizor.MAUI
                         }
 
                         // looking for the same channel in already tuned channels
-                        var channelAlreadyTuned = false;
                         foreach (var tunedChannel in Channels)
                         {
                             if (
@@ -382,8 +383,11 @@ namespace DVBTTelevizor.MAUI
             {
                 try
                 {
-                    await NotifyChange();
-                    WeakReferenceMessenger.Default.Send(new ChannelHasBeenAddedMessage(null));
+                    if (!channelAlreadyTuned || !channelAlreadyTuned)
+                    {
+                        await NotifyChange();
+                        WeakReferenceMessenger.Default.Send(new ChannelHasBeenAddedMessage(null));
+                    }
                 }
                 catch (Exception ex)
                 {
@@ -755,6 +759,7 @@ namespace DVBTTelevizor.MAUI
                 ch.ChannelType = chType;
                 ch.Type = (ServiceTypeEnum)serviceDescriptor.ServisType;
                 ch.NonFree = !serviceDescriptor.Free;
+                //ch.Selected = false;
 
                 if (Settings.LocationEnabled)
                 {
