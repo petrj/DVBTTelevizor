@@ -393,6 +393,7 @@ namespace DVBTTelevizor.MAUI
             try
             {
                 DB.ClearAllChannelPIDs();
+                DB.ClearAllChannelEITs();
 
                 _loggingService.Debug($"Cache cleared");
 

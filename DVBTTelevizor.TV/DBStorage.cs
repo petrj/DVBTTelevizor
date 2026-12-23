@@ -629,6 +629,26 @@ namespace DVBTTelevizor.TV
             }
         }
 
+        public void ClearAllChannelEITs()
+        {
+            try
+            {
+                using var connection = OpenConnection();
+                if (connection == null)
+                {
+                    return;
+                }
+
+                using var cmd = connection.CreateCommand();
+                cmd.CommandText = "DELETE FROM EventItems;";
+                cmd.ExecuteNonQuery();
+            }
+            catch (Exception ex)
+            {
+                _log.Error(ex);
+            }
+        }
+
         /// <summary>
         /// Returns up to <paramref name="count"/> events for <paramref name="key"/> active at or after <paramref name="from"/>, sorted by start time.
         /// </summary>

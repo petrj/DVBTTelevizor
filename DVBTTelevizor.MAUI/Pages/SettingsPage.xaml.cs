@@ -85,7 +85,16 @@ public partial class SettingsPage : ContentPage, IOnKeyDown
     {
         if (RemoteVLCSwitch.IsToggled)
         {
-            BuildInfoMenu("Now you can start VLC by:  cvlc -I http --http-host 0.0.0.0 --http-password ****".Translated(), "OK".Translated());
+            var text = "Information".Translated();
+            text += Environment.NewLine;
+            text += Environment.NewLine;
+            text += "Start VLC on remote server by:".Translated();
+            text += Environment.NewLine;
+            text += " cvlc -I http --http-host 0.0.0.0 --http-password ****".Translated();
+            text += Environment.NewLine;
+            text += Environment.NewLine;
+            text += "Please restart DVBTTelevizor to take effect".Translated();
+            BuildInfoMenu(text, "OK".Translated());
         }
 
     }
@@ -94,7 +103,18 @@ public partial class SettingsPage : ContentPage, IOnKeyDown
     {
         if (RemoteSDRSwitch.IsToggled)
         {
-            BuildInfoMenu("Now you can start rtl_tcp by:  rtl_tcp -a 0.0.0.0 -s 2048000".Translated(), "OK".Translated());
+            var text = "Information".Translated();
+            text += Environment.NewLine;
+            text += Environment.NewLine;
+            text += "Start rtl_tcp on remote server by:".Translated();
+            text += Environment.NewLine;
+            text += " DAB: rtl_tcp -a 0.0.0.0 -s 2048000".Translated();
+            text += Environment.NewLine;
+            text += " FM : rtl_tcp -a 0.0.0.0 -s 1000000".Translated();
+            text += Environment.NewLine;
+            text += Environment.NewLine;
+            text += "Please restart DVBTTelevizor to take effect".Translated();
+            BuildInfoMenu(text, "OK".Translated());
         }
     }
 
