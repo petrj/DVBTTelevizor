@@ -503,15 +503,15 @@
                             <ColumnDefinition Width="30*" />
                         </Grid.ColumnDefinitions>
 
-                        <BoxView x:Name="RemoteSDRIPBoxView" Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="2" BackgroundColor="Transparent" Margin="-5,-5,-5,-5"/>
+                        <BoxView x:Name="RemoteSDRIPBoxView" Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="2" BackgroundColor="Transparent" Margin="-5,-5,-5,-5"  IsVisible="{Binding AllowRemoteSDR}"/>
 
                         <Label  Grid.Row="0" Grid.Column="0" Text="{local:LngXamlExt Input='IP'}" Style="{DynamicResource LabelStyle}" FontSize="{Binding FontSizeForLabel}"/>
-                        <Entry Grid.Row="0" Grid.Column="1" x:Name="RemoteSDRIPEntry"  Text="{Binding Config.RemoteSDRIP, Mode=TwoWay}"  Style="{StaticResource EntryStyle}" FontSize="{Binding FontSizeForLabel}"/>
+                        <Entry Grid.Row="0" Grid.Column="1" x:Name="RemoteSDRIPEntry"  Text="{Binding Config.RemoteSDRIP, Mode=TwoWay}"  Style="{StaticResource EntryStyle}" FontSize="{Binding FontSizeForLabel}" IsVisible="{Binding AllowRemoteSDR}"/>
 
-                        <BoxView x:Name="RemoteSDRPortBoxView" Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="2" BackgroundColor="Transparent" Margin="-5,-5,-5,-5"/>
+                        <BoxView x:Name="RemoteSDRPortBoxView" Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="2" BackgroundColor="Transparent" Margin="-5,-5,-5,-5"  IsVisible="{Binding AllowRemoteSDR}"/>
 
                         <Label  Grid.Row="1" Grid.Column="0" Text="{local:LngXamlExt Input='Port'}" Style="{DynamicResource LabelStyle}" FontSize="{Binding FontSizeForLabel}"/>
-                        <Entry Grid.Row="1" Grid.Column="1" x:Name="RemoteSDRportEntry"  Text="{Binding Config.RemoteSDRPort, Mode=TwoWay}"  Style="{StaticResource EntryStyle}" FontSize="{Binding FontSizeForLabel}" Keyboard="Numeric"/>
+                        <Entry Grid.Row="1" Grid.Column="1" x:Name="RemoteSDRportEntry"  Text="{Binding Config.RemoteSDRPort, Mode=TwoWay}"  Style="{StaticResource EntryStyle}" FontSize="{Binding FontSizeForLabel}" Keyboard="Numeric" IsVisible="{Binding AllowRemoteSDR}" />
                     </Grid>
 
                 </StackLayout>
@@ -656,7 +656,7 @@
                             <ColumnDefinition Width="50*" />
                         </Grid.ColumnDefinitions>
 
-                        <BoxView x:Name="SledovaniTVResolutionBoxView" Grid.Row="0" Grid.Column="0" Grid.RowSpan="2" BackgroundColor="Transparent" Margin="-5,-5,-5,-5"/>
+                        <BoxView x:Name="SledovaniTVResolutionBoxView" Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="2" BackgroundColor="Transparent" Margin="-5,-5,-5,-5"/>
                         <Label  Grid.Row="0" Grid.Column="0" Text="{local:LngXamlExt Input='Resolution'}" Style="{StaticResource LabelStyle}" FontSize="{Binding FontSizeForLabel}" />
 
                         <Picker
@@ -696,13 +696,13 @@
                             <ColumnDefinition Width="100*" />
                         </Grid.ColumnDefinitions>
 
-                        <BoxView x:Name="SledovaniTVDeviceIDBoxView" Grid.Row="0" Grid.Column="0" Grid.RowSpan="2" BackgroundColor="Transparent" IsVisible="{Binding SledovaniTVDevicePaired}"/>
+                        <BoxView x:Name="SledovaniTVDeviceIDBoxView" Grid.Row="0" Grid.Column="0" Grid.RowSpan="2" BackgroundColor="Transparent" IsVisible="{Binding SledovaniTVShowPairedDevice}"/>
                         <Label  Grid.Row="0" Grid.Column="0" Text="{local:LngXamlExt Input='Device ID'}" Style="{StaticResource LabelStyle}" FontSize="{Binding FontSizeForLabel}" />
-                        <Entry  Grid.Row="1" Grid.Column="0" x:Name="SledovaniTVDeviceIDEntry" Text="{Binding Config.SledovaniTVDeviceID, Mode=TwoWay}" Style="{StaticResource EntryStyle}" Keyboard="Url" />
+                        <Entry  Grid.Row="1" Grid.Column="0" x:Name="SledovaniTVDeviceIDEntry" Text="{Binding Config.SledovaniTVDeviceID, Mode=TwoWay}" Style="{StaticResource EntryStyle}" Keyboard="Url" IsVisible="{Binding SledovaniTVShowPairedDevice}"/>
 
-                        <BoxView x:Name="SledovaniTVDevicePasswordBoxView" Grid.Row="2" Grid.Column="0" Grid.RowSpan="2" BackgroundColor="Transparent" IsVisible="{Binding SledovaniTVDevicePaired}"/>
+                        <BoxView x:Name="SledovaniTVDevicePasswordBoxView" Grid.Row="2" Grid.Column="0" Grid.RowSpan="2" BackgroundColor="Transparent" IsVisible="{Binding SledovaniTVShowPairedDevice}"/>
                         <Label  Grid.Row="2" Grid.Column="0" Text="{local:LngXamlExt Input='Device password'}" Style="{StaticResource LabelStyle}" FontSize="{Binding FontSizeForLabel}" />
-                        <Entry  Grid.Row="3" Grid.Column="0" x:Name="SledovaniTVDevicePasswordEntry" Text="{Binding Config.SledovaniTVDevicePassword, Mode=TwoWay}" Style="{StaticResource EntryStyle}"  />
+                        <Entry  Grid.Row="3" Grid.Column="0" x:Name="SledovaniTVDevicePasswordEntry" Text="{Binding Config.SledovaniTVDevicePassword, Mode=TwoWay}" Style="{StaticResource EntryStyle}" IsVisible="{Binding SledovaniTVShowPairedDevice}"/>
 
                     </Grid>
 
