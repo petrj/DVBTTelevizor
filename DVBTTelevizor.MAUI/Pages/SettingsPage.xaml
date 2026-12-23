@@ -455,6 +455,7 @@
                     <Grid Margin="30,10,10,0">
                         <Grid.RowDefinitions>
                             <RowDefinition Height="*" />
+                            <RowDefinition Height="*" />
                         </Grid.RowDefinitions>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="70*" />
@@ -466,6 +467,8 @@
                         <Label  Grid.Row="0" Grid.Column="0" Text="{local:LngXamlExt Input='Use Android AudioTrack'}" Style="{DynamicResource LabelStyle}" FontSize="{Binding FontSizeForLabel}" IsEnabled="{Binding IsAndroidAudioTrackAvailable}"/>
                         <BoxView Grid.Row="0" Grid.Column="1" Style="{StaticResource BoxViewStyle}"/>
                         <Switch Grid.Row="0" Grid.Column="1" x:Name="UseAndroidAudioTrackSwitch" IsToggled="{Binding UseAndroidAudioTrack, Mode=TwoWay}" IsEnabled="{Binding IsAndroidAudioTrackAvailable}" Style="{StaticResource CommonSwitchTextStyle}"/>
+
+                        <Label  Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="2" Text="{local:LngXamlExt Input='Alternative FM audio output for slower devices'}" Style="{DynamicResource LabelStyle}" FontSize="{Binding FontSizeForDetailNote}" HorizontalTextAlignment="End"/>
                     </Grid>
 
                 </StackLayout>
