@@ -866,6 +866,18 @@ namespace DVBTTelevizor.MAUI
             }
         }
 
+        public bool UpdatedTo2026_rev5
+        {
+            get
+            {
+                return GetPersistingSettingValue<bool>("UpdatedTo2026_rev5");
+            }
+            set
+            {
+                SavePersistingSettingValue<bool>("UpdatedTo2026_rev5", value);
+            }
+        }
+
         public bool RTLSDREnabled
         {
             get

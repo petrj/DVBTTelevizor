@@ -280,7 +280,7 @@ namespace DVBTTelevizor.MAUI
         {
             try
             {
-                if (!_configuration.UpdatedTo2026 || !_configuration.UpdatedTo2026_rev2 || !_configuration.UpdatedTo2026_rev3 || !_configuration.UpdatedTo2026_rev4)
+                if (!_configuration.UpdatedTo2026 || !_configuration.UpdatedTo2026_rev2 || !_configuration.UpdatedTo2026_rev3 || !_configuration.UpdatedTo2026_rev4 || !_configuration.UpdatedTo2026_rev5)
                 {
                     await Task.WhenAll(LanguageAssets.Select(ExtractAssetFile));
 
@@ -288,6 +288,7 @@ namespace DVBTTelevizor.MAUI
                     _configuration.UpdatedTo2026_rev2 = true;
                     _configuration.UpdatedTo2026_rev3 = true;
                     _configuration.UpdatedTo2026_rev4 = true;
+                    _configuration.UpdatedTo2026_rev5 = true;
                 }
             }
             catch (Exception ex)
