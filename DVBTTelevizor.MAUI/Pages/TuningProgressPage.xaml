@@ -3,6 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              x:Class="DVBTTelevizor.MAUI.TuningProgressPage"
              xmlns:local="clr-namespace:DVBTTelevizor.MAUI"
+             xmlns:toolkit="http://schemas.microsoft.com/dotnet/2022/maui/toolkit"
              BackgroundColor="Black"
              Title="{local:LngXamlExt Input='Tuning'}"
              Loaded="ContentPage_Loaded">
@@ -61,9 +62,16 @@
             </Style>
 
             <Style x:Key="ChannelNameTextStyle" TargetType="Label">
-                <Setter Property="TextColor" Value="#41b3ff"/>
                 <Setter Property="Margin" Value="0,5,5,5"/>
                 <Setter Property="VerticalTextAlignment" Value="Start"/>
+                <Setter Property="HorizontalTextAlignment" Value="Start"/>
+                <Setter Property="LineBreakMode" Value="NoWrap"/>
+            </Style>
+
+            <Style x:Key="NewChannelTextStyle" TargetType="Label">
+                <Setter Property="TextColor" Value="Lime"/>
+                <Setter Property="Margin" Value="0,5,5,5"/>
+                <Setter Property="VerticalTextAlignment" Value="Center"/>
                 <Setter Property="HorizontalTextAlignment" Value="Start"/>
                 <Setter Property="LineBreakMode" Value="NoWrap"/>
             </Style>
@@ -261,8 +269,10 @@
                                 <BoxView Grid.Row="0" Grid.Column="0"  Grid.RowSpan="4" Grid.ColumnSpan="5" BackgroundColor="{Binding BackgroundColor}" />
 
                                 <Label Grid.Row="0" Grid.Column="0"  Grid.RowSpan="4" Text="{Binding Number}" Style="{DynamicResource ChannelNumberTextStyle}" FontSize="{Binding Source={x:Reference ChannelsListView}, Path=BindingContext.FontSizeForChannelNumber}"/>
-                                <Label Grid.Row="0" Grid.Column="2"  Grid.ColumnSpan="2" Text="{Binding Name}" Style="{DynamicResource ChannelNameTextStyle}" FontSize="{Binding Source={x:Reference ChannelsListView}, Path=BindingContext.FontSizeForCaption}" />
+                                <Label Grid.Row="0" Grid.Column="2"  Grid.ColumnSpan="2" Text="{Binding Name}" Style="{DynamicResource ChannelNameTextStyle}" FontSize="{Binding Source={x:Reference ChannelsListView}, Path=BindingContext.FontSizeForCaption}" TextColor="{Binding ChannelTextLabelColor}" />
                                 <Image Grid.Row="0" Grid.Column="1"                   Source="{Binding LockIcon}" Style="{DynamicResource IconStyle}" HeightRequest="{Binding Source={x:Reference ChannelsListView}, Path=BindingContext.ImageIconSize}"  />
+
+                                <Label Grid.Row="1" Grid.Column="1"  Grid.ColumnSpan="3" Text="{Binding TuneFlag}" Style="{DynamicResource NewChannelTextStyle}" FontSize="{Binding Source={x:Reference ChannelsListView}, Path=BindingContext.FontSizeForDetailNote}" />
 
                                 <Image Grid.Row="0" Grid.Column="4"                   Source="{Binding Icon}" Style="{DynamicResource IconStyle}" HeightRequest="{Binding Source={x:Reference ChannelsListView}, Path=BindingContext.ImageIconSize}"  />
 
@@ -271,6 +281,15 @@
                                 <Label Grid.Row="3" Grid.Column="3"  Grid.ColumnSpan="3" Text="{Binding ProviderName}" Style="{DynamicResource ProviderNameTextStyle}" FontSize="{Binding Source={x:Reference ChannelsListView}, Path=BindingContext.FontSizeForDetailNote}" BackgroundColor="Transparent"/>
 
                                 <BoxView Grid.Row="4" Grid.Column="0" Grid.ColumnSpan="5" BackgroundColor="White" />
+
+                                <Grid.Behaviors>
+                                    <toolkit:TouchBehavior
+                                        LongPressCompleted="OnChannel_LongTapped"
+                                        LongPressDuration="750" />
+                                </Grid.Behaviors>
+                                <Grid.GestureRecognizers>
+                                    <TapGestureRecognizer Tapped="OnChannel_Tapped" />
+                                </Grid.GestureRecognizers>
                             </Grid>
 
                         </ViewCell.View>

@@ -15,13 +15,10 @@ public partial class TuningProgressPage : ContentPage, ITuningPage, IOnKeyDown
 {
     private TuningProgressPageViewModel _viewModel;
 
-    public bool Finished { get; set; } = false;
-
     private Size _lastAllocatedSize = new Size(-1, -1);
     private bool _isPortrait { get; set; } = false;
     private bool? _isPortraitPreviousValue { get; set; } = null;
-
-    private List<MenuItem> _menuItems = new List<MenuItem>();
+    private DateTime _lastLongTappedTime = DateTime.MinValue;
 
     private ILoggingService _loggingService;
     private ITVConfiguration _configuration;
@@ -34,9 +31,6 @@ public partial class TuningProgressPage : ContentPage, ITuningPage, IOnKeyDown
 
     private AppMenu _appMenu = null;
 
-    private DateTime _lastSliderValuechangedActionTime = DateTime.MinValue;
-    private long _sliderFreqKHz = 0;
-    private ConcurrentQueue<long> _sliderFreqKHzQueue = new ConcurrentQueue<long>();
     private bool _tuneAfterConnect = false;
     private DBStorage _dbStorage;
 
@@ -166,48 +160,15 @@ public partial class TuningProgressPage : ContentPage, ITuningPage, IOnKeyDown
         _focusItems
             .AddItem(KeyboardFocusableItem.CreateFrom("Left", new List<View>() { LeftButton }))
             .AddItem(KeyboardFocusableItem.CreateFrom("Right", new List<View>() { RightButton }))
+            .AddItem(KeyboardFocusableItem.CreateFrom("Driver", new List<View>() { DriverBoxView, DriverButton }))
             .AddItem(KeyboardFocusableItem.CreateFrom("Back", new List<View>() { BackButton }))
             .AddItem(KeyboardFocusableItem.CreateFrom("Start", new List<View>() { StartButton }))
             .AddItem(KeyboardFocusableItem.CreateFrom("Stop", new List<View>() { StopButton }))
             .AddItem(KeyboardFocusableItem.CreateFrom("Finish", new List<View>() { FinishButton }))
-            .AddItem(KeyboardFocusableItem.CreateFrom("ChannelsList", new List<View>() { ChannelsListView }))
-            .AddItem(KeyboardFocusableItem.CreateFrom("Driver", new List<View>() { DriverBoxView, DriverButton }));
+            .AddItem(KeyboardFocusableItem.CreateFrom("ChannelsListView", new List<View>() { ChannelsListView }))
+            ;
 
-        _focusItems.OnItemFocusedEvent += _focusItems_OnItemFocusedEvent;
-    }
-
-    private async void _focusItems_OnItemFocusedEvent(KeyboardFocusableItemEventArgs _args)
-    {
-        if (_args.FocusedItem.Name == "ChannelsList")
-        {
-            //await _viewModel.SelectChannelsListView(ChannelsListView);
-            if (_viewModel.Channels.Count == 0)
-            {
-                _focusItems.FocusNextItem(true);
-            } else
-            {
-                MainThread.BeginInvokeOnMainThread(() =>
-                {
-                    try
-                    {
-                        _viewModel.SelectFirstChannel();
-                        ChannelsListView.ScrollTo(ChannelsListView.SelectedItem, ScrollToPosition.Center, animated: true);
-                    } catch (Exception ex)
-                    {
-                        _loggingService.Error(ex);
-                    }
-                });
-            }
-        } else
-        {
-            if (_viewModel.SelectedChannel != null)
-            {
-                MainThread.BeginInvokeOnMainThread(() =>
-                {
-                    _viewModel.DeselectAll();
-                });
-            }
-        }
+        //_focusItems.OnItemFocusedEvent += _focusItems_OnItemFocusedEvent;
     }
 
     protected override void OnSizeAllocated(double width, double height)
@@ -298,11 +259,12 @@ public partial class TuningProgressPage : ContentPage, ITuningPage, IOnKeyDown
 
     private void ActionDown()
     {
-        if (_focusItems.FocusedItemName == "ChannelsList")
+        if (_focusItems.FocusedItemName == "ChannelsListView")
         {
             MainThread.BeginInvokeOnMainThread(async () =>
             {
                 _viewModel.SelectNextChannel();
+                ChannelsListView.ScrollTo(_viewModel.SelectedChannel, ScrollToPosition.MakeVisible, false);
             });
         } else
         {
@@ -315,11 +277,12 @@ public partial class TuningProgressPage : ContentPage, ITuningPage, IOnKeyDown
 
     private void ActionUp()
     {
-        if (_focusItems.FocusedItemName == "ChannelsList")
+        if (_focusItems.FocusedItemName == "ChannelsListView")
         {
             MainThread.BeginInvokeOnMainThread(async () =>
             {
                 _viewModel.SelectPreviousChannel();
+                ChannelsListView.ScrollTo(_viewModel.SelectedChannel, ScrollToPosition.MakeVisible, false);
             });
         }
         else
@@ -333,17 +296,51 @@ public partial class TuningProgressPage : ContentPage, ITuningPage, IOnKeyDown
 
     private void ActionRight()
     {
-        MainThread.BeginInvokeOnMainThread(async () =>
-        {
-            _focusItems.FocusNextItem(true);
-        });
+        ActionChangeItem(delegate { _focusItems.FocusNextItem(true); });
     }
 
     private void ActionLeft()
     {
+        ActionChangeItem(delegate { _focusItems.FocusPreviousItem(true); });
+    }
+
+    private void ActionChangeItem(Action nextOrPrevAction)
+    {
         MainThread.BeginInvokeOnMainThread(async () =>
         {
-            _focusItems.FocusPreviousItem(true);
+            // leaving ChannelsList
+
+            if ((_focusItems.FocusedItemName == "ChannelsListView") &&
+                (_viewModel.SelectedChannel != null))
+            {
+                _viewModel.SelectedChannel.Focused = false;
+                _viewModel.SelectedChannel.NotifyChanges();
+            }
+
+            nextOrPrevAction();
+
+            // entering ChannelsList
+
+            if (_focusItems.FocusedItem != null && _focusItems.FocusedItem.Name == "ChannelsListView")
+            {
+                if (_viewModel.Channels.Count == 0)
+                {
+                    // skip empty channels list
+                    nextOrPrevAction();
+                }
+                else
+                {
+                    if (_viewModel.SelectedChannel == null)
+                    {
+                        _viewModel.SelectFirstChannel();
+                    }
+
+                    _viewModel.SelectedChannel?.Focused = true;
+                    _viewModel.SelectedChannel?.NotifyChanges();
+
+                    ChannelsListView.ScrollTo(_viewModel.SelectedChannel, ScrollToPosition.MakeVisible, false);
+                }
+            }
         });
     }
 
@@ -835,5 +832,39 @@ public partial class TuningProgressPage : ContentPage, ITuningPage, IOnKeyDown
         _viewModel.IncreaseFreq();
 
         SliderFrequency_DragCompleted(this, new EventArgs());
+    }
+
+    private void OnChannel_Tapped(object sender, TappedEventArgs e)
+    {
+        _loggingService.Info("OnChannel_Tapped");
+
+        // this event is fired immedietly after LongTappedEvent!
+        if ((DateTime.Now - _lastLongTappedTime).TotalMilliseconds < 1000)
+        {
+            return;
+        }
+
+        if (sender is Grid grid && grid.BindingContext is Channel channel)
+        {
+            MainThread.BeginInvokeOnMainThread(async () =>
+            {
+                _viewModel.SelectedChannel = channel;
+            });
+        }
+    }
+
+    private void OnChannel_LongTapped(object sender, EventArgs e)
+    {
+        _loggingService.Info("OnChannel_LongTapped");
+
+        if (sender is Grid grid && grid.BindingContext is Channel channel)
+        {
+            MainThread.BeginInvokeOnMainThread(async () =>
+            {
+                _viewModel.SelectedChannel = channel;
+            });
+
+            _lastLongTappedTime = DateTime.Now;
+        }
     }
 }

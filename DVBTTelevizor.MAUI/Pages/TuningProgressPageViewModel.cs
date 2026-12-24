@@ -46,10 +46,7 @@ namespace DVBTTelevizor.MAUI
         private bool _menuVisible = false;
 
         private double _signalStrengthProgress = 0;
-
         public ObservableCollection<Channel> Channels { get; set; } = new ObservableCollection<Channel>();
-        private Channel? _selectedChannel;
-
         private readonly Dictionary<long, int> _tunedMultiplexes = new Dictionary<long, int>();
         private int _tunedNewChannels = 0;
 
@@ -210,7 +207,8 @@ namespace DVBTTelevizor.MAUI
             {
                 try
                 {
-                    _selectedChannel = _listViewSelector?.SelectFirstItem() as Channel;
+                    var selectedChannel = _listViewSelector?.SelectFirstItem() as Channel;
+                    selectedChannel?.NotifyChanges();
                     await NotifyChange();
                 }
                 catch (Exception ex)
@@ -223,8 +221,6 @@ namespace DVBTTelevizor.MAUI
         public void DeselectAll()
         {
             _loggingService.Info($"DeselectAll");
-
-            _selectedChannel = null;
 
             MainThread.BeginInvokeOnMainThread(async () =>
             {
@@ -248,7 +244,8 @@ namespace DVBTTelevizor.MAUI
             {
                 try
                 {
-                    _selectedChannel = _listViewSelector?.SelectNextItem() as Channel;
+                    var selectedChannel = _listViewSelector?.SelectNextItem() as Channel;
+                    selectedChannel?.NotifyChanges();
                     await NotifyChange();
                 }
                 catch (Exception ex)
@@ -266,7 +263,8 @@ namespace DVBTTelevizor.MAUI
             {
                 try
                 {
-                    _selectedChannel = _listViewSelector?.SelectPreviousItem() as Channel;
+                    var selectedChannel = _listViewSelector?.SelectPreviousItem() as Channel;
+                    selectedChannel?.NotifyChanges();
                     await NotifyChange();
                 }
                 catch (Exception ex)
@@ -309,6 +307,7 @@ namespace DVBTTelevizor.MAUI
 
             var channelAlreadyTuned = false;
             var channelAlreadySaved = false;
+            Channel? selectedChannel = null;
 
             try
             {
@@ -319,16 +318,20 @@ namespace DVBTTelevizor.MAUI
                         var configChannels = _dbStorage?.GetChannels();
 
                         // looking for the same channel
-                        foreach (var configChannel in configChannels)
+                        if (configChannels != null)
                         {
-                            if (
-                                (configChannel.ChannelType == channel.ChannelType) &&
-                                (configChannel.ProgramMapPID == channel.ProgramMapPID) &&
-                                (configChannel.Frequency == channel.Frequency)
-                                )
+                            foreach (var configChannel in configChannels)
                             {
-                                channelAlreadySaved = true;
-                                break;
+                                if (
+                                    (configChannel.ChannelType == channel.ChannelType) &&
+                                    (configChannel.ProgramMapPID == channel.ProgramMapPID) &&
+                                    (configChannel.Frequency == channel.Frequency)
+                                    )
+                                {
+                                    channelAlreadySaved = true;
+                                    channel.Number = configChannel.Number;
+                                    break;
+                                }
                             }
                         }
 
@@ -341,9 +344,37 @@ namespace DVBTTelevizor.MAUI
                                 )
                             {
                                 channelAlreadyTuned = true;
+                                channel.Number = tunedChannel.Number;
                                 break;
                             }
                         }
+
+                        // looking for the selected channel in configChannel which will be
+                        foreach (var tunedChannel in Channels)
+                        {
+                            if (tunedChannel.Selected)
+                            {
+                                selectedChannel = tunedChannel;
+                                break;
+                            }
+                        }
+
+                        if (selectedChannel != null)
+                        {
+                            foreach (var cfgChannel in configChannels)
+                            {
+                                if (
+                                (cfgChannel.ProgramMapPID == selectedChannel.ProgramMapPID) &&
+                                (cfgChannel.Frequency == selectedChannel.Frequency)
+                                )
+                                {
+                                    selectedChannel = cfgChannel;
+                                    break;
+                                }
+                            }
+                        }
+
+                        // update multiplexes
 
                         if (channel.ProviderName != null)
                         {
@@ -357,20 +388,24 @@ namespace DVBTTelevizor.MAUI
                         if (!channelAlreadyTuned)
                         {
                             Channels.Add(channel);
-
-                            if (!channelAlreadySaved)
-                            {
-                                _tunedNewChannels++;
-                            }
                         }
 
                         if (!channelAlreadySaved)
                         {
+                            _tunedNewChannels++;
+
                             channel.Number = GetNextFreeChannelNumber(configChannels);
+                            channel.TuneFlag = "new".Translated();
                             configChannels.Add(channel.Clone());
+                            _dbStorage?.UpdateChannels(configChannels);
 
                             _loggingService.Debug($"New channel {channel.Name} added to configuration with number {channel.Number} ({JsonConvert.SerializeObject(configChannels)})");
-                            _dbStorage.UpdateChannels(configChannels);
+                        }
+
+                        if (!channelAlreadyTuned || !channelAlreadySaved)
+                        {
+                            _listViewSelector?.SetItems(new ObservableCollection<IListViewSelector>(Channels.Cast<IListViewSelector>()));
+                            SelectedChannel = selectedChannel;
                         }
                     }
                 });
@@ -383,9 +418,10 @@ namespace DVBTTelevizor.MAUI
             {
                 try
                 {
-                    if (!channelAlreadyTuned || !channelAlreadyTuned)
+                    await NotifyChange();
+
+                    if (!channelAlreadyTuned || !channelAlreadySaved)
                     {
-                        await NotifyChange();
                         WeakReferenceMessenger.Default.Send(new ChannelHasBeenAddedMessage(null));
                     }
                 }
@@ -759,7 +795,6 @@ namespace DVBTTelevizor.MAUI
                 ch.ChannelType = chType;
                 ch.Type = (ServiceTypeEnum)serviceDescriptor.ServisType;
                 ch.NonFree = !serviceDescriptor.Free;
-                //ch.Selected = false;
 
                 if (Settings.LocationEnabled)
                 {
@@ -837,36 +872,41 @@ namespace DVBTTelevizor.MAUI
                 _actualTunningFreqKHz = Settings.FrequencyFromKHz;
             }
 
-            NotifyChange();
+            _ = NotifyChange();
         }
 
         public Channel? SelectedChannel
         {
             get
             {
-                _semaphoreSlimSelectedChannel.WaitAsync();
                 try
                 {
-                    return _selectedChannel;
+                    if (_listViewSelector?.GetSelectedItem() is Channel channel)
+                    {
+                        return channel;
+                    }
+                    return null;
                 }
-                finally
+                catch (Exception ex)
                 {
-                    _semaphoreSlimSelectedChannel.Release();
-                };
+                    _loggingService.Error(ex);
+                    return null;
+                }
             }
             set
             {
-                _semaphoreSlimSelectedChannel.WaitAsync();
                 try
                 {
-                    _selectedChannel = value;
+                    var channel = value;
+                    _listViewSelector?.SetSelectedItem(channel);
 
-                    NotifyChange();
+                    channel?.NotifyChanges();
+                    _ = NotifyChange();
                 }
-                finally
+                catch (Exception ex)
                 {
-                    _semaphoreSlimSelectedChannel.Release();
-                };
+                    _loggingService.Error(ex);
+                }
             }
         }
 

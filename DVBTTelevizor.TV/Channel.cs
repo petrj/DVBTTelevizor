@@ -20,7 +20,7 @@ namespace DVBTTelevizor
 
         public string CacheFolder { get; set; } = "img";
         public string Number { get; set; } = "0";
-
+        public string TuneFlag { get; set; } = String.Empty;
         public string? ChannelId { get; set; }
         public string? Url { get; set; }
         public string? IconUrl { get; set; }
@@ -489,6 +489,7 @@ namespace DVBTTelevizor
             OnPropertyChanged(nameof(CurrentEPGEventProgress));
             OnPropertyChanged(nameof(ProviderNameAndFrequencyShortLabel));
             OnPropertyChanged(nameof(FavIcon));
+            OnPropertyChanged(nameof(TuneFlag));
         }
 
         public string Icon
