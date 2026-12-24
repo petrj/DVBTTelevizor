@@ -6,6 +6,7 @@ using Microsoft.Maui.Layouts;
 using Newtonsoft.Json;
 using System.Collections.Concurrent;
 using System.Collections.ObjectModel;
+using System.Threading.Channels;
 using static DVBTTelevizor.MAUI.TuningProgressPageViewModel;
 using static System.Net.Mime.MediaTypeNames;
 
@@ -308,39 +309,47 @@ public partial class TuningProgressPage : ContentPage, ITuningPage, IOnKeyDown
     {
         MainThread.BeginInvokeOnMainThread(async () =>
         {
-            // leaving ChannelsList
-
-            if ((_focusItems.FocusedItemName == "ChannelsListView") &&
-                (_viewModel.SelectedChannel != null))
+            try
             {
-                _viewModel.SelectedChannel.Focused = false;
-                _viewModel.SelectedChannel.NotifyChanges();
-            }
+                // leaving ChannelsList
 
-            nextOrPrevAction();
-
-            // entering ChannelsList
-
-            if (_focusItems.FocusedItem != null && _focusItems.FocusedItem.Name == "ChannelsListView")
-            {
-                if (_viewModel.Channels.Count == 0)
+                if ((_focusItems.FocusedItemName == "ChannelsListView") &&
+                    (_viewModel.SelectedChannel != null))
                 {
-                    // skip empty channels list
-                    nextOrPrevAction();
+                    _viewModel.SelectedChannel.Focused = false;
+                    _viewModel.SelectedChannel.NotifyChanges();
                 }
-                else
+
+                nextOrPrevAction();
+
+                // entering ChannelsList
+
+                if (_focusItems.FocusedItem != null && _focusItems.FocusedItem.Name == "ChannelsListView")
                 {
-                    if (_viewModel.SelectedChannel == null)
+                    if (_viewModel.Channels.Count == 0)
                     {
-                        _viewModel.SelectFirstChannel();
+                        // skip empty channels list
+                        nextOrPrevAction();
                     }
+                    else
+                    {
+                        if (_viewModel.SelectedChannel == null)
+                        {
+                            _viewModel.SelectFirstChannel();
+                        }
 
-                    _viewModel.SelectedChannel?.Focused = true;
-                    _viewModel.SelectedChannel?.NotifyChanges();
+                        _viewModel.SelectedChannel?.Focused = true;
+                        _viewModel.SelectedChannel?.NotifyChanges();
 
-                    ChannelsListView.ScrollTo(_viewModel.SelectedChannel, ScrollToPosition.MakeVisible, false);
+                        ChannelsListView.ScrollTo(_viewModel.SelectedChannel, ScrollToPosition.MakeVisible, false);
+                    }
                 }
             }
+            catch (Exception ex)
+            {
+                _loggingService.Error(ex);
+            }
+            ;
         });
     }
 
@@ -479,6 +488,12 @@ public partial class TuningProgressPage : ContentPage, ITuningPage, IOnKeyDown
                                     break;
                                 case "Driver":
                                     DriverButton_Clicked(this, new EventArgs());
+                                    break;
+                                case "ChannelsListView":
+                                    if (_viewModel.State != TuneStateEnum.InProgress)
+                                    {
+                                        ShowChannelDeleteMenu();
+                                    }
                                     break;
                             }
                         }
@@ -773,6 +788,13 @@ public partial class TuningProgressPage : ContentPage, ITuningPage, IOnKeyDown
                     _tuneAfterConnect = true;
                     WeakReferenceMessenger.Default.Send(new SendConnectDriverRequestMessage(item.DriverType));
                     break;
+
+                case "menuConfirmDeleteChannel":
+                    await MainThread.InvokeOnMainThreadAsync(async () =>
+                    {
+                        await _viewModel.DeleteChannel(_viewModel.SelectedChannel);
+                    });
+                    break;
             }
         }
         catch (Exception ex)
@@ -834,6 +856,36 @@ public partial class TuningProgressPage : ContentPage, ITuningPage, IOnKeyDown
         SliderFrequency_DragCompleted(this, new EventArgs());
     }
 
+    private void ShowChannelDeleteMenu(Channel? channel = null)
+    {
+        if (channel == null)
+        {
+            channel = _viewModel.SelectedChannel;
+        }
+
+        if (channel == null)
+        {
+            return;
+        }
+
+        MainThread.BeginInvokeOnMainThread(async () =>
+        {
+            try
+            {
+                _appMenu.ShowConfirmMenu(
+                    channel?.Name,
+                    "Delete selected channel?".Translated(),
+                    "Cancel".Translated(),
+                    "menuConfirmDeleteChannel",
+                    "menuNotConfirmDeleteChannel");
+            }
+            catch (Exception ex)
+            {
+                _loggingService.Error(ex);
+            }
+        });
+    }
+
     private void OnChannel_Tapped(object sender, TappedEventArgs e)
     {
         _loggingService.Info("OnChannel_Tapped");
@@ -850,6 +902,12 @@ public partial class TuningProgressPage : ContentPage, ITuningPage, IOnKeyDown
             {
                 _viewModel.SelectedChannel = channel;
             });
+
+
+            if (_viewModel.State != TuneStateEnum.InProgress)
+            {
+                ShowChannelDeleteMenu(_viewModel.SelectedChannel);
+            }
         }
     }
 
@@ -867,4 +925,6 @@ public partial class TuningProgressPage : ContentPage, ITuningPage, IOnKeyDown
             _lastLongTappedTime = DateTime.Now;
         }
     }
+
+
 }

@@ -301,6 +301,65 @@ namespace DVBTTelevizor.MAUI
             return max.ToString();
         }
 
+        public async Task DeleteChannel(Channel? channel)
+        {
+            try
+            {
+                if (channel == null)
+                {
+                    return;
+                }
+
+                var configChannels = _dbStorage?.GetChannels();
+
+                if (configChannels == null)
+                {
+                    return;
+                }
+
+                Channel? configChannelToRemove = null;
+                foreach (var ch in configChannels)
+                {
+                    if (ch.ProgramMapPID == channel.ProgramMapPID && ch.Frequency == channel.Frequency)
+                    {
+                        configChannelToRemove = ch;
+                        break;
+                    }
+                }
+
+                if (configChannelToRemove == null)
+                {
+                    return; // channel not found in the configuration?
+                }
+
+                _listViewSelector?.SelectNextItem();
+                var itemToSelect = _listViewSelector.GetSelectedItem() as Channel;
+
+                configChannels.Remove(configChannelToRemove);
+                _dbStorage?.UpdateChannels(configChannels);
+
+                Channels.Remove(channel);
+                _listViewSelector?.SetItems(new ObservableCollection<IListViewSelector>(Channels.Cast<IListViewSelector>()));
+                SelectedChannel = itemToSelect;
+
+            }
+            catch (Exception ex)
+            {
+                _loggingService.Error(ex);
+            }
+            finally
+            {
+                try
+                {
+                    await NotifyChange();
+                }
+                catch (Exception ex)
+                {
+                    _loggingService.Error(ex);
+                }
+            }
+        }
+
         private async Task OnChannelFoundAsync(Channel channel)
         {
             _loggingService.Info("TuningProgressPageViewModel_ChannelFound");
