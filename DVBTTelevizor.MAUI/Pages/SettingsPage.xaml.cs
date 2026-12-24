@@ -47,6 +47,7 @@ public partial class SettingsPage : ContentPage, IOnKeyDown
         FullscreenSwitch.Toggled += FullscreenSwitch_Toggled;
         RemoteSDRSwitch.Toggled += RemoteSDRSwitch_Toggled;
         RemoteVLCSwitch.Toggled += RemoteVLCSwitch_Toggled;
+        RemoteAccessSwitch.Toggled += RemoteAccessSwitch_Toggled;
 
         SledovaniTVSwitch.Toggled += async delegate
         {
@@ -72,6 +73,11 @@ public partial class SettingsPage : ContentPage, IOnKeyDown
             BuildInfoMenu("The change will only take effect after the application is restarted".Translated(), "OK".Translated());
         };
 
+        FMMonoSwitch.Toggled += delegate
+        {
+            BuildInfoMenu("The change will only take effect after the application is restarted".Translated(), "OK".Translated());
+        };
+
         WeakReferenceMessenger.Default.Register<CheckBatterySettingsReplyMessage>(this, (r, m) =>
         {
             Task.Run(async () =>
@@ -79,6 +85,14 @@ public partial class SettingsPage : ContentPage, IOnKeyDown
                 await ProcessCheckBatterySettingsResult(m.Value);
             });
         });
+    }
+
+    private void RemoteAccessSwitch_Toggled(object? sender, ToggledEventArgs e)
+    {
+        if (RemoteAccessSwitch.IsToggled)
+        {
+            BuildInfoMenu("The change will only take effect after the application is restarted".Translated(), "OK".Translated());
+        }
     }
 
     private void RemoteVLCSwitch_Toggled(object? sender, ToggledEventArgs e)
